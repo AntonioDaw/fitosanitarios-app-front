@@ -89,7 +89,7 @@ export interface Aplicacion {
     descripcion: string;
   };
   litros: number; 
-  gasto_por_producto: GastoPorProducto[];
+  gasto_por_producto: GastoPorProducto[] | null;
   sectores: SectorAplicado[];
   unidades_producto: UnidadProductoAplicada[];
   created_at: string; // o Date si haces parseo

@@ -16,6 +16,7 @@ export default function AplicacionShow({ aplicacion }: AplicacionShowProps) {
       
       const { data: session } = useSession();
       const role = session?.user?.role;
+      const gastos = aplicacion.gasto_por_producto ?? [];
     return (
         <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
             <div className="border-4 border-slate-200 rounded-xl shadow-2xl max-w-5xl mx-auto overflow-hidden bg-white">
@@ -70,11 +71,11 @@ export default function AplicacionShow({ aplicacion }: AplicacionShowProps) {
                 <div className="bg-gray-50 p-4 rounded-lg shadow-inner">
                     <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
                         <FaFlask className="w-6 h-6 text-green-600" />
-                        Productos utilizados ({aplicacion.gasto_por_producto.length})
+                        Productos utilizados ({gastos.length})
                     </h3>
-                    {aplicacion.gasto_por_producto.length > 0 ? (
+                    {gastos.length > 0 ? (
                         <ul className="divide-y divide-gray-200">
-                            {aplicacion.gasto_por_producto.map((producto) => (
+                            {gastos.map((producto) => (
                                 <li key={producto.producto_id} className="py-2 flex justify-between items-center">
                                     <span className="text-gray-700">{producto.nombre}</span>
                                     {producto.cantidad && (
