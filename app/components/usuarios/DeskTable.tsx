@@ -77,7 +77,7 @@ export default function DeskTable({
                                                     >
                                                         <FaEye className="w-5 h-5" />
                                                     </Link>
-                                                    {!isCurrentUser(item.id) && (
+                                                    {session?.user?.role === 'admin' && !isCurrentUser(item.id) && (
                                                         <DeleteButton id={Number(item.id)} onDeleted={onDelete} tipo="Usuario" />
                                                     )}
                                                 </div>

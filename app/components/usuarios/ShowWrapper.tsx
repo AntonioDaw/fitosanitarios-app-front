@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 
 
-import { deleteParcela } from '@/app/lib/api';
 import UserShow from './UserShow';
 import { User } from '@/app/types';
 
@@ -17,11 +16,9 @@ interface UserShowWrapperProps {
 export default function UsuarioShowWrapper({ user }: UserShowWrapperProps) {
   const router = useRouter();
 
-  const onDelete = async () => {
-    await deleteParcela(user.id);
-
+  const onDeleted = () => {
     router.push('/dashboard/usuarios');
   };
 
-  return <UserShow user={user} onDelete={onDelete} />;
+  return <UserShow user={user} onDeleted={onDeleted} />;
 }

@@ -1,7 +1,6 @@
 'use server'
 import { auth } from "@/auth";
 import { Tipo, Sector, Cultivo, Tratamiento, Producto, Parcela, Aplicacion, User} from "../types";
-import toast from "react-hot-toast";
 
 /** Obtiene los headers con el token actual del usuario */
 export const getHeaders = async () => {
@@ -127,17 +126,27 @@ export const deleteAplicacion = async (id: number) => {
   }
 };
 
-export const deleteUsuario = async (id: number) => {
-  const session = await auth();
-  const Userid = session?.user?.id;
-  if (Number(Userid) !== id) {
-    try {
-      await fetchWithAuth(`http://localhost/api/usuarios/${id}`, { method: 'DELETE' });
-    } catch (error) {
-      console.error('Error al borrar usuario:', error);
+/** Devuelve un mensaje de error para la interfaz o `null` si la API confirma la baja. */
+export const deleteUsuario = async (id: number): Promise<string | null> => {
+  try {
+    const session = await auth();
+    if (session?.user?.role !== 'admin' || !session.user.token) {
+      return 'No tienes permiso para eliminar usuarios.';
     }
-  }else{
-     toast.error('No puedes eliminar tu propio usuario');
+    if (Number(session.user.id) === id) {
+      return 'No puedes eliminar tu propio usuario.';
+    }
+
+    const apiUrl = process.env.LARAVEL_API_URL || 'http://localhost';
+    const response = await fetch(new URL(`/api/usuarios/${id}`, apiUrl), {
+      method: 'DELETE',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${session.user.token}` },
+    });
+
+    return response.ok ? null : 'No se pudo eliminar el usuario.';
+  } catch (error) {
+    console.error('Error al borrar usuario:', error);
+    return 'No se pudo eliminar el usuario.';
   }
 };
 

@@ -13,10 +13,10 @@ import { useSession } from 'next-auth/react';
 
 interface UserShowProps {
     user: User;
-    onDelete: () => void;
+    onDeleted: () => void;
 }
 
-export default function UserShow({ user, onDelete }: UserShowProps) {
+export default function UserShow({ user, onDeleted }: UserShowProps) {
     const { data: session } = useSession();
     const userId = session?.user?.id;
     const isCurrentUser = (id: number | string) => Number(id) === Number(userId);
@@ -55,8 +55,8 @@ export default function UserShow({ user, onDelete }: UserShowProps) {
                         <FaEdit className="w-4 h-4" />
                     
                     </Link>
-                    {!isCurrentUser(user.id) && (
-                        <DeleteButton id={Number(user.id)} onDeleted={onDelete} tipo="Usuario" />
+                    {session?.user?.role === 'admin' && !isCurrentUser(user.id) && (
+                        <DeleteButton id={Number(user.id)} onDeleted={onDeleted} tipo="Usuario" />
                     )}
 
                 </div>
