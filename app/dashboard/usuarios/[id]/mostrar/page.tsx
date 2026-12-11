@@ -5,19 +5,19 @@ import { Breadcrumbs } from 'anjrot-components';
 import { redirect } from 'next/navigation';
 
 type PageProps = {
-  params: { id: number };
+  params: Promise<{ id: string }>;
 };
 
 
 
 const UsuariosShow = async ({ params }: PageProps) => {
-  const { id } = params;
+  const id = Number((await params).id);
   const breadCrumbs = [
     { label: "Usuarios", href: "/dashboard/usuarios" },
     { label: "Mostrar usuario", href: `/dashboard/usuarios/${id}/mostrar`, active: true }
 
   ];
-  const usuario = await fetchUsuario(params.id);
+  const usuario = await fetchUsuario(id);
   if (!usuario.id) {
     redirect('/dashboard/usuarios');
   }

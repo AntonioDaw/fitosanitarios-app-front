@@ -8,13 +8,11 @@ import { redirect } from "next/navigation";
 
 
 type PageProps = {
-    params: {
-        id: number;
-    };
+    params: Promise<{ id: string }>;
 };
 
 const EditTratamientoPage = async ({ params }: PageProps) => {
-    const { id } = await params;
+    const id = Number((await params).id);
     const tipos = await fetchTipos();
     const cultivos = await fetchCultivos();
     const productos = await fetchProductos();

@@ -5,19 +5,19 @@ import { Breadcrumbs } from 'anjrot-components';
 import { redirect } from 'next/navigation';
 
 type PageProps = {
-  params: { id: number };
+  params: Promise<{ id: string }>;
 };
 
 
 
 const ParcelasShow = async ({ params }: PageProps) => {
-  const { id } = await params;
+  const id = Number((await params).id);
   const breadCrumbs = [
     { label: "Parcelas", href: "/dashboard/parcelas" },
     { label: "Mostrar parcela", href: `/dashboard/parcelas/${id}/mostrar`, active: true }
 
   ];
-  const parcela = await fetchParcela(params.id);
+  const parcela = await fetchParcela(id);
   if (!parcela.id) {
     redirect('/dashboard/parcelas');
   }

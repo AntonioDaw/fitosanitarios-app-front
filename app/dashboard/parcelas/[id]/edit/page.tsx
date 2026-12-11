@@ -5,12 +5,10 @@ import { bebas_Neue } from '@/app/ui/fonts';
 import { Breadcrumbs } from 'anjrot-components';
 
 type PageProps = {
-    params: {
-        id: number;
-    };
+    params: Promise<{ id: string }>;
 };
 const EditProductoPage = async ({ params }: PageProps) => {
-    const { id } = await params;
+    const id = Number((await params).id);
 
     const parcela = await fetchParcela(id);
 

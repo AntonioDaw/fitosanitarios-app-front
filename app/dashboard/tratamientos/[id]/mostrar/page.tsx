@@ -6,19 +6,19 @@ import { Breadcrumbs } from 'anjrot-components';
 import { redirect } from 'next/navigation';
 
 type PageProps = {
-  params: { id: number };
+  params: Promise<{ id: string }>;
 };
 
 
 
 const TratamientosShow = async ({ params }: PageProps) => {
-  const { id } = await params;
+  const id = Number((await params).id);
   const breadCrumbs = [
     { label: "Tratamientos", href: "/dashboard/tratamientos" },
     { label: "Mostrar tratamiento", href: `/dashboard/tratamientos/${id}/mostrar`, active: true }
 
   ];
-  const tratamiento = await fetchTratamiento(Number(params.id));
+  const tratamiento = await fetchTratamiento(id);
   if (!tratamiento.id) {
     redirect('/dashboard/tratamientos');
   }

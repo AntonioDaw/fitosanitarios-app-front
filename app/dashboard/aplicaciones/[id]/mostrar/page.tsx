@@ -7,9 +7,9 @@ import { redirect } from 'next/navigation';
 const AplicacionShow = async ({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) => {
-  const id = Number(params.id);
+  const id = Number((await params).id);
 
   const breadCrumbs = [
     { label: "Aplicacion", href: "/dashboard/aplicaciones" },
