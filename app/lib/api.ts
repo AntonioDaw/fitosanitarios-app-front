@@ -194,11 +194,19 @@ export const fetchTratamiento = async (Id: number): Promise<Tratamiento> => {
   }
 };
 
-export const fetchTratamientos = async () => {
+export const fetchTratamientos = async (): Promise<Tratamiento[]> => {
   try {
-    const response = await fetchWithAuth(`/api/tratamientos`);
-    const result = await response.json();
-    return result.data;
+    const url = '/api/tratamientos?per_page=50';
+    const response = await fetchWithAuth(url);
+    const first = await response.json() as { data: Tratamiento[]; pagination: { last_page: number } };
+    const remaining = await Promise.all(
+      Array.from({ length: first.pagination.last_page - 1 }, async (_, index) => {
+        const response = await fetchWithAuth(`${url}&page=${index + 2}`);
+        const result = await response.json() as { data: Tratamiento[] };
+        return result.data;
+      }),
+    );
+    return first.data.concat(...remaining);
   } catch (error) {
     console.error('Error al obtener tratamientos:', error);
     return [];

@@ -19,28 +19,40 @@ export function usePaginateFetch<T>(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  
-  const loadData = useCallback((overridePage?: number) => {
-    const targetPage = overridePage ?? page;
+  const [revision, setRevision] = useState(0);
+
+  const changeQuery = useCallback((value: string) => {
+    setQuery(value);
+    setPage(1);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     setError(null);
 
-    return fetcher(query, targetPage)
-      .then(res => {
-        setData(res.data);
-        setTotalPages(res.pagination.last_page);
+    fetcher(query, page)
+      .then(({ data, pagination }) => {
+        if (!active) return;
+        const lastPage = pagination?.last_page;
+        if (!Array.isArray(data) || !Number.isInteger(lastPage) || lastPage < 1) {
+          throw new Error('La respuesta del listado no tiene una paginación válida.');
+        }
+        setTotalPages(lastPage);
+        if (page > lastPage) {
+          setPage(lastPage);
+        } else {
+          setData(data);
+        }
       })
       .catch(err => {
-        setError(err);
+        if (active) setError(err);
       })
       .finally(() => {
-        setLoading(false);
+        if (active) setLoading(false);
       });
-  }, [fetcher, query, page]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+    return () => { active = false; };
+  }, [fetcher, query, page, revision]);
 
   return {
     data,
@@ -49,9 +61,9 @@ export function usePaginateFetch<T>(
     loading,
     error,
     query,
-    setQuery,
+    setQuery: changeQuery,
     setPage,
-    refetch: () => loadData(),
+    refetch: () => setRevision(value => value + 1),
   };
 }
 
