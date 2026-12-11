@@ -2,40 +2,40 @@ GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/health HTTP/1.
 
 ### Revenues
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/revenues HTTP/1.1
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY3NGVmNzAwMmYzNGFjMWVlY2UxNzc2ZCIsImVtYWlsIjoibmV4dFR1dG9yaWFsQHRlc3QuY29tIiwibmFtZSI6Im5leHRUdXRvcmlhbCIsImlhdCI6MTc0ODM2OTkxMX0.NonVzQn_6FpaQr_5QXBqlSunJ29SPefT0EH_iXTel0w
+Authorization: Bearer {{tutorialToken}}
 
 ### Invoices Count
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/invoices/count HTTP/1.1
-Authorization: Bearer 
+Authorization: Bearer {{tutorialToken}}
 
 ### Invoices
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/invoices HTTP/1.1
-Authorization: Bearer 
+Authorization: Bearer {{tutorialToken}}
 
 ### Invoices
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/invoice/6765bd4290a82bd45ae0b0bd HTTP/1.1
-Authorization: Bearer  
+Authorization: Bearer {{tutorialToken}}
 
 ### Invoices paginate
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/invoices/paginate HTTP/1.1
-Authorization: Bearer 
+Authorization: Bearer {{tutorialToken}}
 
 ### Invoices invoice-total-pages
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/invoices/page-count?q=bra HTTP/1.1
-Authorization: Bearer 
+Authorization: Bearer {{tutorialToken}}
 
 
 ### Customers
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/customer HTTP/1.1
-Authorization: Bearer 
+Authorization: Bearer {{tutorialToken}}
 
 ### Customers Count
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/customer/count HTTP/1.1
-Authorization: Bearer 
+Authorization: Bearer {{tutorialToken}}
 
 ### Status Count
 GET https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/invoices/status-count HTTP/1.1
-Authorization: Bearer 
+Authorization: Bearer {{tutorialToken}}
 
 ### Register
 POST https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/auth/register HTTP/1.1
@@ -44,8 +44,8 @@ Content-Type: application/json
 {
   "name": "nextTutorial",
   "username": "nextTutorial",
-  "email": "nextTutorial@test.com",
-  "password": "123456"
+  "email": "{{tutorialEmail}}",
+  "password": "{{tutorialPassword}}"
 }
 
 ### Login
@@ -53,6 +53,6 @@ POST https://backend-next-tutorial-fay6a.ondigitalocean.app/api/v1/auth/login HT
 Content-Type: application/json
 
 {
-  "email": "nextTutorial@test.com",
-  "password": "123456"
+  "email": "{{tutorialEmail}}",
+  "password": "{{tutorialPassword}}"
 }
