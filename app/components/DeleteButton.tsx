@@ -17,6 +17,8 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
   const [showModal, setShowModal] = useState(false);
 
   const handleSubmit = async () => {
+    let error: string | null = null;
+
     if (tipo === 'Cultivo') {
       await deleteCultivo(id);
     }
@@ -27,21 +29,21 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
       await deleteParcela(id);
     }
     if (tipo === 'Sector') {
-      await deleteSector(id);
+      error = await deleteSector(id);
     }
     if (tipo === 'Aplicacion') {
-      await deleteAplicacion(id);
+      error = await deleteAplicacion(id);
     }
     if (tipo === 'Usuario') {
-      const error = await deleteUsuario(id);
-      if (error) {
-        setShowModal(false);
-        toast.error(error);
-        return;
-      }
+      error = await deleteUsuario(id);
     }
 
     setShowModal(false);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+
     onDeleted?.();
   };
 

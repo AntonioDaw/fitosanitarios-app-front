@@ -1,7 +1,7 @@
 'use server'
 import { auth } from "@/auth";
 import { Tipo, Sector, Cultivo, Tratamiento, Producto, Parcela, Aplicacion, User} from "../types";
-import { fetchWithAuth } from './laravel-auth';
+import { fetchWithAuth, laravelErrorMessage, requestLaravelWithAuth } from './laravel-auth';
 
 // ─── TIPOS ──────────────────────────────────────────────
 
@@ -46,14 +46,12 @@ export const fetchTableCultivo = async (query?: string, currentPage?: number) =>
 };
 
 export const fetchCultivo = async (id: number): Promise<Cultivo | null> => {
-  try {
-    const response = await fetchWithAuth(`/api/cultivos/${id}`);
-    const result = await response.json();
-    return result.data as Cultivo;
-  } catch (error) {
-    console.error('Error al obtener el cultivo:', error);
-    return null;
-  }
+  const response = await requestLaravelWithAuth(`/api/cultivos/${id}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(await laravelErrorMessage(response));
+
+  const result = await response.json();
+  return result.data as Cultivo;
 };
 
 export const deleteCultivo = async (id: number) => {
@@ -88,19 +86,23 @@ export const deleteParcela = async (id: number) => {
   }
 };
 
-export const deleteSector = async (id: number) => {
+export const deleteSector = async (id: number): Promise<string | null> => {
   try {
-    await fetchWithAuth(`/api/sectors/${id}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/sectores/${id}`, { method: 'DELETE' });
+    return null;
   } catch (error) {
     console.error('Error al borrar el sector:', error);
+    return 'No se pudo eliminar el sector.';
   }
 };
 
-export const deleteAplicacion = async (id: number) => {
+export const deleteAplicacion = async (id: number): Promise<string | null> => {
   try {
     await fetchWithAuth(`/api/aplicaciones/${id}`, { method: 'DELETE' });
+    return null;
   } catch (error) {
     console.error('Error al borrar la aplicación:', error);
+    return 'No se pudo eliminar la aplicación.';
   }
 };
 

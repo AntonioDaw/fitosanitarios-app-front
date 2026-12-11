@@ -5,17 +5,20 @@ import { fetchCultivo, fetchTipos } from '@/app/lib/api';
 import { updateCultivo } from '@/app/lib/cultivos/editarCultivo';
 import { bebas_Neue } from '@/app/ui/fonts';
 import { Breadcrumbs } from 'anjrot-components';
+import { notFound } from 'next/navigation';
 
 type PageProps = {
-    params: {
-        id: number;
-    };
+    params: Promise<{ id: string }>;
 };
 
 const EditCultivoPage = async ({ params }: PageProps) => {
-    const { id } = await params;
-    const tipos = await fetchTipos();
+    const id = Number((await params).id);
+    if (!Number.isSafeInteger(id) || id < 1) notFound();
+
     const cultivo = await fetchCultivo(id);
+    if (!cultivo) notFound();
+
+    const tipos = await fetchTipos();
 
     const breadCrumbs = [
       { label: "Cultivos", href: "/dashboard/cultivos" },
@@ -35,7 +38,7 @@ const EditCultivoPage = async ({ params }: PageProps) => {
                     />
                     <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
                       <h1 className="text-2xl font-bold mb-4 text-center">Editar Cultivo</h1>
-            <FormWrapper tipos={tipos} action={action} initialValues={cultivo.data} />
+            <FormWrapper tipos={tipos} action={action} initialValues={cultivo} />
                     </div>
             </div>
         </main>
