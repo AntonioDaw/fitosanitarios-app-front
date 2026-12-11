@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { fetchCultivos, fetchProductos, fetchTipos, getHeaders } from '@/app/lib/api';
+import { fetchCultivos, fetchProductos, fetchTipos } from '@/app/lib/api';
+import { fetchWithAuth } from '../laravel-auth';
 import { getTratamientoSchema } from './tratamientoSchema';
 
 
@@ -63,10 +64,8 @@ export const createTratamiento = async (formData: FormData): Promise<CreateTrata
   }
 
   try {
-    const headers = await getHeaders()
-    await fetch(`${process.env.LARAVEL_API_URL}/api/tratamientos`, {
+    await fetchWithAuth(`/api/tratamientos`, {
       method: 'POST',
-      headers,
       body: JSON.stringify({
         descripcion: result.data.descripcion,
         tipo_id: result.data.tipo,

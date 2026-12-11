@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { parcelaSchema } from './parcelaSchema'
 import { auth } from '@/auth'
+import { requestLaravelWithAuth, laravelErrorMessage } from '../laravel-auth';
 
 
 
@@ -56,22 +57,19 @@ export const createParcela = async (
       };
     }
 
-
-    const token = session.user.token;
-    const res = await fetch(`http://localhost/api/parcelas`, {
+    const res = await requestLaravelWithAuth(`/api/parcelas`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json','Authorization': `Bearer ${token}` },
       body: JSON.stringify(result.data),
     })
 
 
     if (!res.ok) {
-      const errorData = await res.json();
-      console.error('Error al guardar la parcela en la API:', res.status, errorData);
+      const errorMessage = await laravelErrorMessage(res);
+      console.error('Error al guardar la parcela en la API:', res.status);
       return {
         success: false,
         errors: {},
-        message: `Error al guardar la parcela: ${errorData.message || res.statusText}`,
+        message: `Error al guardar la parcela: ${errorMessage}`,
       };
     }
 

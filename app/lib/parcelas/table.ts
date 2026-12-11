@@ -1,11 +1,9 @@
 'use server'
-import { getHeaders } from "../api";
+import { fetchWithAuth } from "../laravel-auth";
 
 export const fetchTableParcela = async (query?: string, currentPage?: number) => {
   try {
-const headers = await getHeaders()
-    let url = `http://localhost/api/parcelas`;
-    console.log(url);
+    let url = `/api/parcelas`;
     const params = new URLSearchParams();
 
     if (query) params.append('search', query);
@@ -14,10 +12,7 @@ const headers = await getHeaders()
     if (params.toString()) {
       url += `?${params.toString()}`;
     }
-    const response = await fetch(url, {
-      method: 'GET',
-      headers
-    });
+    const response = await fetchWithAuth(url);
     const result = await response.json();
     return result;
   } catch (error) {

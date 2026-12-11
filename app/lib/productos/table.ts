@@ -1,12 +1,11 @@
 'use server'
 
-import { getHeaders } from "../api";
+import { fetchWithAuth } from "../laravel-auth";
 
 export const fetchTableProducto = async (query?: string, currentPage?: number) => {
   try {
-    const headers = await getHeaders()
     // Construir la URL dinámicamente
-    let url = `http://localhost/api/productos`;
+    let url = `/api/productos`;
     const params = new URLSearchParams();
 
     if (query) params.append('search', query);
@@ -15,10 +14,7 @@ export const fetchTableProducto = async (query?: string, currentPage?: number) =
     if (params.toString()) {
       url += `?${params.toString()}`;
     }
-    const response = await fetch(url, {
-      method: 'GET',
-      headers
-    });
+    const response = await fetchWithAuth(url);
     const result = await response.json();
     return result;
   } catch (error) {

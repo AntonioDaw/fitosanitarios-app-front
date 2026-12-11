@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { auth } from '@/auth'
+import { requestLaravelWithAuth, laravelErrorMessage } from '../laravel-auth';
 import { usuarioSchema } from './UsuarioSchema'
 
 export type UpdateUsuarioResponse =
@@ -48,24 +49,19 @@ export const updateUsuario = async (
       }
     }
 
-    const token = session.user.token
-    const res = await fetch(`http://localhost/api/usuarios/${id}`, {
+    const res = await requestLaravelWithAuth(`/api/usuarios/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
       body: JSON.stringify(result.data),
     })
 
     if (!res.ok) {
-      const errorData = await res.json()
-      console.error('Error al editar el usuario en la API:', res.status, errorData)
+      const errorMessage = await laravelErrorMessage(res);
+      console.error('Error al editar el usuario en la API:', res.status)
       return {
         success: false,
-        errors: { error: [errorData.message || res.statusText] },
+        errors: { error: [errorMessage] },
         values: raw,
-        message: `Error al editar el usuario: ${errorData.message || res.statusText}`,
+        message: `Error al editar el usuario: ${errorMessage}`,
       }
     }
   } catch (err) {

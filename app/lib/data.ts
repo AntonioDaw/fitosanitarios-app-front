@@ -4,8 +4,7 @@ import { Producto, Proveedor } from "../types";
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { fetchWithAuth } from "./api";
- // Ajusta la ruta al archivo con fetchWithAuth
+import { fetchWithAuth } from "./laravel-auth";
 
 export interface UnidadProducto {
   id: number;
@@ -25,11 +24,7 @@ export interface UnidadProducto {
 // Función para obtener la lista de productos para el dropdown
 export async function fetchProductosForAcquisition(): Promise<Producto[]> {
   try {
-    const res = await fetchWithAuth(`http://localhost/api/listaproductos`);
-    if (!res.ok) {
-      console.error(`Error al obtener productos: ${res.status} ${res.statusText}`);
-      return [];
-    }
+    const res = await fetchWithAuth(`/api/listaproductos`);
     const data = await res.json();
     return data.data; // Asumiendo que la API devuelve { data: [...] }
   } catch (error) {
@@ -40,11 +35,7 @@ export async function fetchProductosForAcquisition(): Promise<Producto[]> {
 
 export async function fetchProveedoresForAcquisition(): Promise<Proveedor[]> {
   try {
-    const res = await fetchWithAuth(`http://localhost/api/proveedores`);
-    if (!res.ok) {
-      console.error(`Error al obtener proveedores: ${res.status} ${res.statusText}`);
-      return [];
-    }
+    const res = await fetchWithAuth(`/api/proveedores`);
     const data = await res.json();
     return data.data;
   } catch (error) {
@@ -56,7 +47,7 @@ export async function fetchProveedoresForAcquisition(): Promise<Proveedor[]> {
 // Función para obtener las unidades de producto paginadas
 export const fetchUnidadProductos = async (currentPage?: number, perPage: number = 10) => {
   try {
-    let url = `http://localhost/api/unidadproductos`;
+    let url = `/api/unidadproductos`;
     const params = new URLSearchParams();
     if (currentPage) params.append('page', currentPage.toString());
     params.append('per_page', perPage.toString());
@@ -79,7 +70,7 @@ export const fetchUnidadProductos = async (currentPage?: number, perPage: number
 
 export const fetchAplicaciones = async (currentPage?: number, perPage: number = 10) => {
   try {
-    let url = `http://localhost/api/aplicaciones`;
+    let url = `/api/aplicaciones`;
     const params = new URLSearchParams();
     if (currentPage) params.append('page', currentPage.toString());
     params.append('per_page', perPage.toString());

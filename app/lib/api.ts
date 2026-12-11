@@ -1,35 +1,13 @@
 'use server'
 import { auth } from "@/auth";
 import { Tipo, Sector, Cultivo, Tratamiento, Producto, Parcela, Aplicacion, User} from "../types";
-
-/** Obtiene los headers con el token actual del usuario */
-export const getHeaders = async () => {
-  const session = await auth();
-  const token = session?.user?.token ?? "";
-  return {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    Authorization: `Bearer ${token}`,
-  };
-};
-
-/** Wrapper genérico para fetch con autenticación */
-export const fetchWithAuth = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  const headers = await getHeaders();
-  return fetch(input, {
-    ...init,
-    headers: {
-      ...headers,
-      ...(init?.headers || {}),
-    },
-  });
-};
+import { fetchWithAuth } from './laravel-auth';
 
 // ─── TIPOS ──────────────────────────────────────────────
 
 export const fetchTipos = async (): Promise<Tipo[]> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/tipos`);
+    const response = await fetchWithAuth(`/api/tipos`);
     const result = await response.json();
     return result.data as Tipo[];
   } catch (error) {
@@ -40,7 +18,7 @@ export const fetchTipos = async (): Promise<Tipo[]> => {
 
 export const fetchTableData = async (tipoId: number): Promise<Sector[]> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/sectores/cultivos/${tipoId}`);
+    const response = await fetchWithAuth(`/api/sectores/cultivos/${tipoId}`);
     const result = await response.json();
     return result.data as Sector[];
   } catch (error) {
@@ -52,7 +30,7 @@ export const fetchTableData = async (tipoId: number): Promise<Sector[]> => {
 
 export const fetchTableCultivo = async (query?: string, currentPage?: number) => {
   try {
-    let url = `http://localhost/api/cultivos`;
+    let url = `/api/cultivos`;
     const params = new URLSearchParams();
     if (query) params.append('search', query);
     if (currentPage) params.append('page', currentPage.toString());
@@ -69,7 +47,7 @@ export const fetchTableCultivo = async (query?: string, currentPage?: number) =>
 
 export const fetchCultivo = async (id: number): Promise<Cultivo | null> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/cultivos/${id}`);
+    const response = await fetchWithAuth(`/api/cultivos/${id}`);
     const result = await response.json();
     return result.data as Cultivo;
   } catch (error) {
@@ -80,7 +58,7 @@ export const fetchCultivo = async (id: number): Promise<Cultivo | null> => {
 
 export const deleteCultivo = async (id: number) => {
   try {
-    await fetchWithAuth(`http://localhost/api/cultivos/${id}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/cultivos/${id}`, { method: 'DELETE' });
   } catch (error) {
     console.error('Error al borrar el cultivo:', error);
   }
@@ -88,7 +66,7 @@ export const deleteCultivo = async (id: number) => {
 
 export const deleteTratamiento = async (id: number) => {
   try {
-    await fetchWithAuth(`http://localhost/api/tratamientos/${id}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/tratamientos/${id}`, { method: 'DELETE' });
   } catch (error) {
     console.error('Error al borrar el tratamiento:', error);
   }
@@ -96,7 +74,7 @@ export const deleteTratamiento = async (id: number) => {
 
 export const deleteProducto = async (id: number) => {
   try {
-    await fetchWithAuth(`http://localhost/api/productos/${id}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/productos/${id}`, { method: 'DELETE' });
   } catch (error) {
     console.error('Error al borrar el producto:', error);
   }
@@ -104,7 +82,7 @@ export const deleteProducto = async (id: number) => {
 
 export const deleteParcela = async (id: number) => {
   try {
-    await fetchWithAuth(`http://localhost/api/parcelas/${id}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/parcelas/${id}`, { method: 'DELETE' });
   } catch (error) {
     console.error('Error al borrar la parcela:', error);
   }
@@ -112,7 +90,7 @@ export const deleteParcela = async (id: number) => {
 
 export const deleteSector = async (id: number) => {
   try {
-    await fetchWithAuth(`http://localhost/api/sectors/${id}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/sectors/${id}`, { method: 'DELETE' });
   } catch (error) {
     console.error('Error al borrar el sector:', error);
   }
@@ -120,7 +98,7 @@ export const deleteSector = async (id: number) => {
 
 export const deleteAplicacion = async (id: number) => {
   try {
-    await fetchWithAuth(`http://localhost/api/aplicaciones/${id}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/aplicaciones/${id}`, { method: 'DELETE' });
   } catch (error) {
     console.error('Error al borrar la aplicación:', error);
   }
@@ -130,20 +108,15 @@ export const deleteAplicacion = async (id: number) => {
 export const deleteUsuario = async (id: number): Promise<string | null> => {
   try {
     const session = await auth();
-    if (session?.user?.role !== 'admin' || !session.user.token) {
+    if (session?.user?.role !== 'admin') {
       return 'No tienes permiso para eliminar usuarios.';
     }
     if (Number(session.user.id) === id) {
       return 'No puedes eliminar tu propio usuario.';
     }
 
-    const apiUrl = process.env.LARAVEL_API_URL || 'http://localhost';
-    const response = await fetch(new URL(`/api/usuarios/${id}`, apiUrl), {
-      method: 'DELETE',
-      headers: { Accept: 'application/json', Authorization: `Bearer ${session.user.token}` },
-    });
-
-    return response.ok ? null : 'No se pudo eliminar el usuario.';
+    await fetchWithAuth(`/api/usuarios/${id}`, { method: 'DELETE' });
+    return null;
   } catch (error) {
     console.error('Error al borrar usuario:', error);
     return 'No se pudo eliminar el usuario.';
@@ -152,25 +125,14 @@ export const deleteUsuario = async (id: number): Promise<string | null> => {
 
 
 export const plantarCultivo = async (cultivoId: number, sectorId: number) => {
-  const headers = await getHeaders();
   try {
-    const response = await fetch(`http://localhost/api/cultivos/plantar/${cultivoId}`, {
+    const response = await fetchWithAuth(`/api/cultivos/plantar/${cultivoId}`, {
       method: 'POST',
-      headers,
       body: JSON.stringify({ sector_id: sectorId }),
     });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Error al plantar cultivo');
-    }
-
-    const data = await response.json();
-    console.log('Éxito:', data.message);
-    return data;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (error: any) {
-    console.error('Error:', error.message);
+    return await response.json();
+  } catch (error) {
+    console.error('Error al plantar cultivo:', error);
     throw error;
   }
 
@@ -178,7 +140,7 @@ export const plantarCultivo = async (cultivoId: number, sectorId: number) => {
 
 export const fetchCultivosTipos = async (tipoId: number) => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/tipos/${tipoId}/cultivos`);
+    const response = await fetchWithAuth(`/api/tipos/${tipoId}/cultivos`);
     const result = await response.json();
     return result.data as Cultivo[];
   } catch (error) {
@@ -189,7 +151,7 @@ export const fetchCultivosTipos = async (tipoId: number) => {
 
 export const fetchSectoresVacios = async () => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/sectores/vacios`);
+    const response = await fetchWithAuth(`/api/sectores/vacios`);
     const result = await response.json();
     return result.data as Sector[];
   } catch (error) {
@@ -200,7 +162,7 @@ export const fetchSectoresVacios = async () => {
 
 export const fetchTratamientosTipo = async (tipoId: number): Promise<Tratamiento[]> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/tratamientos/tipo/${tipoId}`);
+    const response = await fetchWithAuth(`/api/tratamientos/tipo/${tipoId}`);
     const result = await response.json();
     return result.data as Tratamiento[];
   } catch (error) {
@@ -211,7 +173,7 @@ export const fetchTratamientosTipo = async (tipoId: number): Promise<Tratamiento
 
 export const cambiarEstado = async (Id: number) => {
   try {
-    await fetchWithAuth(`http://localhost/api/tratamientos/${Id}/avanzar`, {
+    await fetchWithAuth(`/api/tratamientos/${Id}/avanzar`, {
       method: 'POST',
     });
   } catch (error) {
@@ -221,7 +183,7 @@ export const cambiarEstado = async (Id: number) => {
 
 export const fetchTratamiento = async (Id: number): Promise<Tratamiento> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/tratamientos/${Id}`);
+    const response = await fetchWithAuth(`/api/tratamientos/${Id}`);
     const result = await response.json();
     return result as Tratamiento;
   } catch (error) {
@@ -232,7 +194,7 @@ export const fetchTratamiento = async (Id: number): Promise<Tratamiento> => {
 
 export const fetchTratamientos = async () => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/tratamientos`);
+    const response = await fetchWithAuth(`/api/tratamientos`);
     const result = await response.json();
     return result.data;
   } catch (error) {
@@ -243,7 +205,7 @@ export const fetchTratamientos = async () => {
 
 export const fetchCultivos = async () => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/listacultivos`);
+    const response = await fetchWithAuth(`/api/listacultivos`);
     const result = await response.json();
     return result.data as Cultivo[];
   } catch (error) {
@@ -254,7 +216,7 @@ export const fetchCultivos = async () => {
 
 export const fetchProductos = async () => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/listaproductos`);
+    const response = await fetchWithAuth(`/api/listaproductos`);
     const result = await response.json();
     return result.data as Producto[];
   } catch (error) {
@@ -265,7 +227,7 @@ export const fetchProductos = async () => {
 
 export const fetchProducto = async (Id: number): Promise<Producto> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/productos/${Id}`);
+    const response = await fetchWithAuth(`/api/productos/${Id}`);
     const result = await response.json();
     return result as Producto;
   } catch (error) {
@@ -276,7 +238,7 @@ export const fetchProducto = async (Id: number): Promise<Producto> => {
 
 export const fetchParcela = async (Id: number): Promise<Parcela> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/parcelas/${Id}`);
+    const response = await fetchWithAuth(`/api/parcelas/${Id}`);
     const result = await response.json();
     return result.data as Parcela;
   } catch (error) {
@@ -287,7 +249,7 @@ export const fetchParcela = async (Id: number): Promise<Parcela> => {
 
 export const fetchParcelas = async () => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/parcelas`);
+    const response = await fetchWithAuth(`/api/parcelas`);
     const result = await response.json();
     return result.data;
   } catch (error) {
@@ -298,7 +260,7 @@ export const fetchParcelas = async () => {
 
 export const fetchAplicacion = async (Id: number): Promise<Aplicacion> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/aplicaciones/${Id}`);
+    const response = await fetchWithAuth(`/api/aplicaciones/${Id}`);
     const result = await response.json();
     return result as Aplicacion;
   } catch (error) {
@@ -309,7 +271,7 @@ export const fetchAplicacion = async (Id: number): Promise<Aplicacion> => {
 
 export const fetchTratamientosForm = async (): Promise<Tratamiento[]> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/tratamientos/form`);
+    const response = await fetchWithAuth(`/api/tratamientos/form`);
     const result = await response.json();
     return result.data as Tratamiento[];
   } catch (error) {
@@ -319,40 +281,21 @@ export const fetchTratamientosForm = async (): Promise<Tratamiento[]> => {
 };
 
 export const fetchSectoresPorTipo = async (tipo_id: number) => {
-  const headers = await getHeaders();
-
-  const res = await fetch(`http://localhost/api/sectores/cultivos/${tipo_id}`, {
-    method: 'GET',
-    headers,
-  });
-
-  if (!res.ok) {
-    throw new Error('Error cargando sectores');
-  }
-
+  const res = await fetchWithAuth(`/api/sectores/cultivos/${tipo_id}`);
   const data = await res.json();
-  return data.data; 
+  return data.data;
 };
 
 export async function accionAplicacion(id: number, accion: 'aprobar' | 'rechazar') {
-  const headers = await getHeaders();
-  const url = `http://localhost/api/aplicaciones/${accion}/${id}`;
+  const url = `/api/aplicaciones/${accion}/${id}`;
 
-  const res = await fetch(url, { method: 'POST',headers });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `Error al ${accion} la aplicación`);
-  }
-
+  const res = await fetchWithAuth(url, { method: 'POST' });
   return await res.json();
 }
 
 export const fetchTableUsers = async (query?: string, currentPage?: number) => {
   try {
-const headers = await getHeaders()
-    let url = `http://localhost/api/usuarios`;
-    console.log(url);
+    let url = `/api/usuarios`;
     const params = new URLSearchParams();
 
     if (query) params.append('search', query);
@@ -361,10 +304,7 @@ const headers = await getHeaders()
     if (params.toString()) {
       url += `?${params.toString()}`;
     }
-    const response = await fetch(url, {
-      method: 'GET',
-      headers
-    });
+    const response = await fetchWithAuth(url);
     const result = await response.json();
     return result;
   } catch (error) {
@@ -375,7 +315,7 @@ const headers = await getHeaders()
 
 export const fetchUsuario = async (Id: number): Promise<User> => {
   try {
-    const response = await fetchWithAuth(`http://localhost/api/usuarios/${Id}`);
+    const response = await fetchWithAuth(`/api/usuarios/${Id}`);
     const result = await response.json();
     return result.data as User;
   } catch (error) {

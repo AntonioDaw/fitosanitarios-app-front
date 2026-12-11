@@ -2,7 +2,8 @@
 'use server';
 
 import { z } from 'zod';
-import { fetchTipos, getHeaders } from '@/app/lib/api';
+import { fetchTipos } from '@/app/lib/api';
+import { fetchWithAuth } from '../laravel-auth';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { CreateFormState } from '@/app/components/cultivos/CreateCultivoForm';
@@ -51,10 +52,8 @@ export const updateCultivo = async (
   };
 
   try {
-    const headers = await getHeaders()
-    await fetch(`${process.env.LARAVEL_API_URL}/api/cultivos/${id}`, {
+    await fetchWithAuth(`/api/cultivos/${id}`, {
       method: 'PUT', // PUT para actualización
-      headers,
       body: JSON.stringify(cultivoData),
     });
   } catch (error) {

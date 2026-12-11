@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { fetchCultivos, fetchProductos, fetchTipos, getHeaders } from '@/app/lib/api';
+import { fetchCultivos, fetchProductos, fetchTipos } from '@/app/lib/api';
+import { fetchWithAuth } from '../laravel-auth';
 import { getTratamientoSchema } from './tratamientoSchema';
 
 export type UpdateTratamientoResponse =
@@ -65,10 +66,8 @@ export const updateTratamiento = async (
 console.log('datos:', result)
 console.log(result.data.productos[0])
   try {
-    const headers = await getHeaders()
-    await fetch(`${process.env.LARAVEL_API_URL}/api/tratamientos/${id}`, {
+    await fetchWithAuth(`/api/tratamientos/${id}`, {
       method: 'PUT',
-      headers,
       body: JSON.stringify({
         descripcion: result.data.descripcion,
         tipo_id: result.data.tipo,

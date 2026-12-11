@@ -4,7 +4,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { productoSchema } from './productoSchema'
-import { getHeaders } from '../api'
+import { fetchWithAuth } from '../laravel-auth';
 
 
 export type CreateProductoResponse =
@@ -41,14 +41,11 @@ export const createProducto = async (
   }
 
   try {
-    const headers = await getHeaders()
-    const res = await fetch(`${process.env.LARAVEL_API_URL}/api/productos`, {
+    await fetchWithAuth(`/api/productos`, {
       method: 'POST',
-      headers,
       body: JSON.stringify(result.data),
       
     })
-    console.log('aqui esta',res)
   } catch (err) {
     return {
       success: false,

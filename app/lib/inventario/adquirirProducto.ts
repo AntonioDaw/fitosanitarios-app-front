@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { adquisicionSchema } from './adquisicionSchema';
-import { getHeaders } from '../api';
+import { requestLaravelWithAuth, laravelErrorMessage } from '../laravel-auth';
 
 
 
@@ -43,21 +43,19 @@ console.log(raw)
 
   // Si la validación es exitosa, procede a guardar los datos en la API
   try {
-    const headers = await getHeaders()
-    const res = await fetch(`${process.env.LARAVEL_API_URL}/api/unidadproductos/lote`, { // <-- **AJUSTA ESTA URL a tu endpoint de Laravel**
+    const res = await requestLaravelWithAuth(`/api/unidadproductos/lote`, {
       method: 'POST',
-      headers,
       body: JSON.stringify(result.data), // Envía los datos validados
     });
 
     // Comprobar si la respuesta de la API fue exitosa (código 2xx)
     if (!res.ok) {
-      const errorData = await res.json();
-      console.error('Error al guardar la adquisición en la API:', res.status, errorData);
+      const errorMessage = await laravelErrorMessage(res);
+      console.error('Error al guardar la adquisición en la API:', res.status);
       return {
         success: false,
         errors: {},
-        message: `Error al registrar la adquisición: ${errorData.message || res.statusText}`,
+        message: `Error al registrar la adquisición: ${errorMessage}`,
       };
     }
 

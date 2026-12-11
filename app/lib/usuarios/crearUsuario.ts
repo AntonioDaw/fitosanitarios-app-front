@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { auth } from '@/auth'
+import { requestLaravelWithAuth, laravelErrorMessage } from '../laravel-auth';
 import { usuarioSchema } from './UsuarioSchema'
 
 
@@ -35,7 +36,7 @@ export const createUsuario = async (
     return {
       success: false,
       errors: result.error.flatten().fieldErrors,
-      values: raw,
+      values: { name: raw.name, email: raw.email, role: raw.role },
       message: 'Hay errores en el formulario para crear el usuario.',
     }
   }
@@ -51,23 +52,18 @@ export const createUsuario = async (
       }
     }
 
-    const token = session.user.token
-    const res = await fetch(`http://localhost/api/usuarios`, {
+    const res = await requestLaravelWithAuth(`/api/usuarios`, {
       method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
       body: JSON.stringify(result.data),
     })
 
     if (!res.ok) {
-      const errorData = await res.json()
-      console.error('Error al guardar el usuario en la API:', res.status, errorData)
+      const errorMessage = await laravelErrorMessage(res);
+      console.error('Error al guardar el usuario en la API:', res.status)
       return {
         success: false,
         errors: {},
-        message: `Error al guardar el usuario: ${errorData.message || res.statusText}`,
+        message: `Error al guardar el usuario: ${errorMessage}`,
       }
     }
 
@@ -81,7 +77,6 @@ export const createUsuario = async (
     }
   }
 
-  console.log('Datos de usuario guardados con éxito:', result.data)
 
   revalidatePath('/dashboard/usuarios')
   redirect('/dashboard/usuarios')

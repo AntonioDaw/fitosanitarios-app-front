@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { productoSchema } from './productoSchema'
-import { getHeaders } from '../api'
+import { fetchWithAuth } from '../laravel-auth';
 
 export type UpdateProductoResponse =
     | {
@@ -40,10 +40,8 @@ export const updateProducto = async (
   }
 
   try {
-    const headers = await getHeaders()
-    await fetch(`${process.env.LARAVEL_API_URL}/api/productos/${id}`, {
+    await fetchWithAuth(`/api/productos/${id}`, {
       method: 'PUT',
-      headers,
       body: JSON.stringify(result.data),
     })
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

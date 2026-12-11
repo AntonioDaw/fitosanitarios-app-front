@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { AplicacionSchema } from './aplicacionSchema';
-import { getHeaders } from '../api';
+import { fetchWithAuth } from '../laravel-auth';
 
 export type CreateAplicacionResponse =
   | { success: true; message?: string; }
@@ -54,10 +54,8 @@ export const createAplicacion = async (formData: FormData): Promise<CreateAplica
 
   
   try {
-const headers = await getHeaders()
-    await fetch(`${process.env.LARAVEL_API_URL}/api/aplicaciones`, {
+    await fetchWithAuth(`/api/aplicaciones`, {
       method: 'POST',
-      headers,
       body: JSON.stringify(result.data),
     });
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

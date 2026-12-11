@@ -1,7 +1,8 @@
 'use server';
 
 import { z } from 'zod';
-import { fetchTipos, getHeaders } from '@/app/lib/api';
+import { fetchTipos } from '@/app/lib/api';
+import { fetchWithAuth } from '../laravel-auth';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { CreateFormState } from '../../components/cultivos/CreateCultivoForm';
@@ -47,10 +48,8 @@ export const createCultivo = async (
   };
 
   try {
-    const headers = await getHeaders()
-    await fetch(`${process.env.LARAVEL_API_URL}/api/cultivos`, {
+    await fetchWithAuth(`/api/cultivos`, {
       method: 'POST',
-      headers,
       body: JSON.stringify(cultivoData),
     });
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

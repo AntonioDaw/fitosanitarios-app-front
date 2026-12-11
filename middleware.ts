@@ -1,48 +1,25 @@
-import { auth } from "./auth";
+import { auth } from './auth';
 
+const adminSections = ['tratamientos', 'parcelas', 'cultivos', 'inventario', 'productos', 'usuarios'];
 
 export default auth((req) => {
-  const { pathname, origin } = req.nextUrl;
+  const { pathname } = req.nextUrl;
+  const origin = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL ?? req.nextUrl.origin;
   const session = req.auth;
+  const publicPage = pathname === '/' || pathname === '/login';
 
-  if (!session && pathname !== "/login" && pathname !== "/") {
-    const newUrl = new URL("/login", origin);
-    return Response.redirect(newUrl);
-  }
+  if (!session && !publicPage) return Response.redirect(new URL('/login', origin));
+  if (session && publicPage) return Response.redirect(new URL('/dashboard', origin));
 
-  if (session && (pathname === "/" || pathname === "/login")) {
-    const newUrl = new URL("/dashboard", origin);
-    return Response.redirect(newUrl);
+  const requiresAdmin = adminSections.some(section => {
+    const prefix = `/dashboard/${section}`;
+    return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  });
+  if (requiresAdmin && session?.user.role !== 'admin') {
+    return Response.redirect(new URL('/nopermitido', origin));
   }
-
-  if (pathname.startsWith("/dashboard/tratamientos") && session?.user.role !== "admin") {
-    const newUrl = new URL("/nopermitido", origin);
-    return Response.redirect(newUrl);
-  }
-   if (pathname.startsWith("/dashboard/parcelas") && session?.user.role !== "admin") {
-    const newUrl = new URL("/nopermitido", origin);
-    return Response.redirect(newUrl);
-  }
-  if (pathname.startsWith("/dashboard/cultivos") && session?.user.role !== "admin") {
-    const newUrl = new URL("/nopermitido", origin);
-    return Response.redirect(newUrl);
-  }
-
-  if (pathname.startsWith("/dashboard/inventario") && session?.user.role !== "admin") {
-    const newUrl = new URL("/nopermitido", origin);
-    return Response.redirect(newUrl);
-  }
-  if (pathname.startsWith("/dashboard/productos") && session?.user.role !== "admin") {
-    const newUrl = new URL("/nopermitido", origin);
-    return Response.redirect(newUrl);
-  }
-  
 });
 
-
-
 export const config = {
-    matcher: [
-        "/((?!api|_next/static|_next/image|.*\\..*).*)",
-    ],
+  matcher: ['/dashboard/:path*', '/((?!api|_next/static|_next/image|.*\\..*).*)'],
 };

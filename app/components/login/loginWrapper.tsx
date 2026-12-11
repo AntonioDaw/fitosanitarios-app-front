@@ -23,7 +23,6 @@ export default function LoginPage() {
     });
 
     if (res?.error) {
-      console.log(res)
       setError('Credenciales inválidas');
     } else if (res?.ok && res.url) {
       window.location.href = res.url;
