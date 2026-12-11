@@ -1,6 +1,6 @@
 'use client'
 import React, { useState, useEffect } from 'react'
-import Image from 'next/image'
+import LaravelIcon from '../LaravelIcon'
 import TopBarDesk from '../TopBarDesk'
 import Link from 'next/link'
 import DeleteButton from '../DeleteButton'
@@ -57,7 +57,7 @@ export default function DeskTable({
           {selected ? (
             <>
               <div className="flex flex-col items-center text-center">
-                <Image
+                <LaravelIcon
                   src={selected.icono_url}
                   alt={selected.tipo}
                   width={96}
@@ -113,7 +113,7 @@ export default function DeskTable({
                         }`}
                     >
                       <td className="px-3 py-2">
-                        <Image
+                        <LaravelIcon
                           src={item.icono_url}
                           alt={item.tipo}
                           width={28}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaClock } from 'react-icons/fa';
-import Image from 'next/image';
+import LaravelIcon from './LaravelIcon';
 interface InfoCardProps {
   title: string;
   image_url: string;
@@ -21,7 +21,7 @@ const InfoCard: React.FC<InfoCardProps> = ({
         <span>{title}</span>
       </div>
       <div className="mt-4 rounded-xl bg-white p-6 text-center">
-        <Image
+        <LaravelIcon
   src={image_url}
   alt={title}
   width={64} // ancho de 64 píxeles

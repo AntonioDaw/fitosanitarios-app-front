@@ -1,6 +1,7 @@
 **
 !app/**
 !public/**
+!tests/**
 !auth.ts
 !middleware.ts
 !next.config.ts

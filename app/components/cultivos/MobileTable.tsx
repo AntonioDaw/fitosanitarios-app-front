@@ -1,6 +1,6 @@
 
 import React from 'react'
-import Image from 'next/image'
+import LaravelIcon from '../LaravelIcon'
 import SearchInput from '../SearchInput'
 import Link from 'next/link'
 import { FaEdit, FaPlus } from 'react-icons/fa'
@@ -62,7 +62,7 @@ export default function MobileTable({
             <div className="bg-white rounded-xl p-4 flex items-center gap-4 justify-between">
               {/* Icono + info */}
               <div className="flex flex-col items-start gap-2">
-                <Image
+                <LaravelIcon
                   src={item.icono_url}
                   alt={item.tipo}
                   width={40}
