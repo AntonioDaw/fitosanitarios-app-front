@@ -29,6 +29,16 @@ export const aplicacion = vigenciaAplicacion.extend({
   }
 });
 export const huella = z.string().regex(/^[a-f0-9]{64}$/);
+export const aprobar = z.discriminatedUnion('modo', [
+  z.object({ modo: z.literal('fifo'), propuesta_id: huella }),
+  z.object({ modo: z.literal('manual'), propuesta_id: huella, asignaciones: z.array(z.object({
+    consumo_id: id, lote_id: id, cantidad: decimalPositivo,
+  })).min(1).max(2000) }),
+]);
+export const anular = z.object({
+  modalidad: z.enum(['con_reintegro', 'sin_reintegro'], { errorMap: () => ({ message: 'Selecciona la modalidad de anulación.' }) }),
+  motivo: z.string().trim().min(1, 'Indica el motivo de la anulación.').max(4000),
+});
 export const receta = z.object({
   productos: z.array(z.object({ producto_id: id, dosis_por_litro: decimalPositivo })).min(1, 'Selecciona un producto.').max(50)
     .refine((productos) => new Set(productos.map(({ producto_id }) => producto_id)).size === productos.length, 'Cada producto solo puede aparecer una vez.'),

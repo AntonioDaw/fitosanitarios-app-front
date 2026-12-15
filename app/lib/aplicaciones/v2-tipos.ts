@@ -17,7 +17,7 @@ export type ParcelaElegible = {
 export type Elegibilidad = Pagina<ParcelaElegible> & { version: ReferenciaReceta };
 export type ParcelaAplicada = {
   parcela_id: number; cobertura: 'completa' | 'parcial'; litros_agua: string; sectores_ids: number[];
-  consumos: { producto_id: number; cantidad: string }[];
+  consumos: { producto_id: number; cantidad: string; consumo_id?: number }[];
 };
 type Resumen = {
   tratamiento_id: number; version_id: number; fecha_realizacion: string; realizada_en: string | null;
@@ -28,8 +28,29 @@ export type Previsualizacion = Resumen & { version: ReferenciaReceta; huella_pre
 export type AplicacionV2 = Resumen & {
   id: number; autor_id: number; registrada_en: string; estado: 'pendiente' | 'aprobada' | 'rechazada' | 'anulada';
   motivo_rechazo: string | null; rechazada_en: string | null; rechazada_por: number | null;
+  aprobada_en: string | null; aprobada_por: number | null;
+  anulada_en: string | null; anulada_por: number | null;
+  modalidad_anulacion: 'con_reintegro' | 'sin_reintegro' | null; motivo_anulacion: string | null;
+  asignaciones?: (AsignacionFIFO & { movimiento_id: number })[];
+  costes?: {
+    total: Importe[];
+    por_producto: { producto_id: number; importes: Importe[] }[];
+    por_parcela: { parcela_id: number; importes: Importe[] }[];
+  };
 };
-export type Respuesta<T> = ResultadoFormulario & { datos?: T; versiones?: ReferenciaReceta[] };
+export type Importe = { moneda: string; coste: string };
+export type AsignacionManual = { consumo_id: number; lote_id: number; cantidad: string };
+export type AsignacionFIFO = AsignacionManual & Importe & {
+  parcela_id: number; producto_id: number; partida_id: number; adquisicion_id: number | null;
+};
+export type FaltanteFIFO = {
+  consumo_id: number; parcela_id: number; producto_id: number; lote_id: number | null;
+  requerida: string; utilizable: string; faltante: string;
+};
+export type LoteRevision = { id: number; producto_id: number; numero_lote: string; caducidad: string | null; stock_actual_utilizable: string };
+export type PropuestaFIFO = { propuesta_id: string; asignaciones: AsignacionFIFO[]; faltantes: FaltanteFIFO[]; coste_estimado: Importe[] };
+export type RevisionConsumo = { propuesta: PropuestaFIFO; lotes: LoteRevision[] };
+export type Respuesta<T> = ResultadoFormulario & { datos?: T; versiones?: ReferenciaReceta[]; faltantes?: FaltanteFIFO[] };
 export const estadosAplicacion = {
   pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', anulada: 'Anulada',
 };

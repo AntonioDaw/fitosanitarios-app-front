@@ -4,18 +4,26 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { requestLaravelWithAuth } from '../laravel-auth';
-import { altaTratamiento, aplicacion, descripcion, editarReceta, huella, observacion, vigenciaAplicacion } from './v2-esquemas';
-import type { AplicacionV2, Elegibilidad, Previsualizacion, ReferenciaReceta, Respuesta, TratamientoV2 } from './v2-tipos';
-import type { Pagina, ProductoCatalogo } from '../inventario/v2-types';
+import { altaTratamiento, anular, aplicacion, aprobar, descripcion, editarReceta, huella, observacion, vigenciaAplicacion } from './v2-esquemas';
+import type { AplicacionV2, Elegibilidad, LoteRevision, Previsualizacion, PropuestaFIFO, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
+import type { Lote, Pagina, ProductoCatalogo } from '../inventario/v2-types';
 
 const base = '/api/v2';
 const erroresLaravel = z.object({
   code: z.string().optional(), errors: z.record(z.array(z.string())).optional(),
   versiones_validas: z.array(z.object({ id: z.number(), numero: z.number(), vigente_desde: z.string() })).optional(),
+  faltantes: z.array(z.object({
+    consumo_id: z.number(), parcela_id: z.number(), producto_id: z.number(), lote_id: z.number().nullable(),
+    requerida: z.string(), utilizable: z.string(), faltante: z.string(),
+  })).optional(),
 });
 const mensajes: Record<string, string> = {
   RECETA_AMBIGUA: 'Indica la hora de realización o elige una de las recetas válidas.',
   PREVISUALIZACION_DESACTUALIZADA: 'La receta, la selección o el territorio cambiaron. Revisa otra previsualización.',
+  STOCK_INSUFICIENTE: 'Las existencias utilizables no cubren la selección. Actualiza la propuesta y revisa las cantidades.',
+  PROPUESTA_DESACTUALIZADA: 'Cambió la disponibilidad. Consulta otra propuesta y vuelve a revisar la selección.',
+  INVENTARIO_OCUPADO: 'Otra operación está usando el inventario. Actualiza la propuesta antes de volver a confirmar.',
+  ESTADO_APLICACION_INCOMPATIBLE: 'La aplicación ya cambió de estado. Comprueba el detalle actualizado.',
 };
 
 async function ejecutar<T>(ruta: string, init?: RequestInit, admin = false, paginado = false): Promise<Respuesta<T>> {
@@ -35,7 +43,7 @@ async function ejecutar<T>(ruta: string, init?: RequestInit, admin = false, pagi
       ? (errores?.code && Object.hasOwn(mensajes, errores.code) ? mensajes[errores.code] : 'El estado cambió. Recarga los datos antes de volver a intentarlo.')
       : ({ 401: 'Vuelve a iniciar sesión para continuar.', 403: 'No tienes permiso para esta operación.',
         404: 'El recurso ya no está disponible.', 422: 'Revisa los campos indicados.' } as Record<number, string>)[estado];
-    return { ok: false, estado, codigo: errores?.code, errores: errores?.errors, versiones: errores?.versiones_validas,
+    return { ok: false, estado, codigo: errores?.code, errores: errores?.errors, versiones: errores?.versiones_validas, faltantes: errores?.faltantes,
       mensaje: mensaje ?? 'El servidor no pudo completar la operación.', incierto: estado >= 500 };
   } catch {
     return { ok: false, incierto: true, mensaje: 'No se pudo confirmar la operación. Comprueba la conexión.' };
@@ -123,4 +131,53 @@ export async function finalizarTratamientoV2(id: number) {
 export async function rechazarAplicacionV2(id: number, form: FormData) {
   const r = validar(z.object({ motivo: observacion }), Object.fromEntries(form));
   return r.fallo ?? enviar(`${base}/aplicaciones/${id}/rechazar`, 'POST', r.datos, true, 'aplicaciones');
+}
+
+const idAplicacion = z.number().int().safe().positive();
+
+export async function consultarRevision(id: number, productos: number[]): Promise<Respuesta<RevisionConsumo>> {
+  if (!idAplicacion.safeParse(id).success || !z.array(idAplicacion).max(50).safeParse(productos).success) {
+    return { ok: false, estado: 422, mensaje: 'La aplicación o su selección de productos no es válida.' };
+  }
+  const { datos: propuesta, ...estado } = await ejecutar<PropuestaFIFO>(`${base}/aplicaciones/${id}/propuesta-consumo`, undefined, true);
+  if (!propuesta) return estado;
+
+  const lotes: LoteRevision[] = [];
+  const ids = [...new Set(productos)];
+  async function lotesDelProducto(producto: number) {
+    const disponibles: LoteRevision[] = [];
+    for (let pagina = 1; ; pagina++) {
+      const response = await requestLaravelWithAuth(`${base}/inventario/productos/${producto}/lotes?caducado=0&per_page=100&page=${pagina}`);
+      if (!response.ok) throw new Error('No se pudieron leer los lotes.');
+      const resultado: Pagina<Lote> = await response.json();
+      disponibles.push(...resultado.data.filter((lote) => /[1-9]/.test(lote.stock_actual_utilizable))
+        .map(({ id, numero_lote, caducidad, stock_actual_utilizable }) => ({ id, numero_lote, caducidad, stock_actual_utilizable, producto_id: producto })));
+      if (pagina >= resultado.pagination.last_page) return disponibles;
+    }
+  }
+  try {
+    for (let inicio = 0; inicio < ids.length; inicio += 6) {
+      lotes.push(...(await Promise.all(ids.slice(inicio, inicio + 6).map(lotesDelProducto))).flat());
+    }
+    return { ...estado, datos: { propuesta, lotes } };
+  } catch {
+    return { ok: false, mensaje: 'No se pudieron consultar los lotes utilizables. Vuelve a cargar la propuesta.' };
+  }
+}
+
+export async function consultarEstadoAplicacion(id: number): Promise<Respuesta<AplicacionV2>> {
+  if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
+  return ejecutar<AplicacionV2>(`${base}/aplicaciones/${id}`, undefined, true);
+}
+
+export async function aprobarAplicacionV2(id: number, input: unknown): Promise<Respuesta<AplicacionV2>> {
+  if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
+  const r = validar(aprobar, input);
+  return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/aprobar`, 'POST', r.datos, true, 'aplicaciones');
+}
+
+export async function anularAplicacionV2(id: number, input: unknown): Promise<Respuesta<AplicacionV2>> {
+  if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
+  const r = validar(anular, input);
+  return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/anular`, 'POST', r.datos, true, 'aplicaciones');
 }
