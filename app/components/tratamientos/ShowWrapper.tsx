@@ -18,7 +18,7 @@ export default function TratamientoShowWrapper({ tratamiento }: TratamientoShowW
   const onDelete = async (id: number) => {
     await deleteTratamiento(id);
 
-    router.push('/dashboard/tratamientos');
+    router.push('/dashboard/tratamientos/legado');
   };
 
   return <TratamientoShow tratamiento={tratamiento} onDelete={onDelete} />;

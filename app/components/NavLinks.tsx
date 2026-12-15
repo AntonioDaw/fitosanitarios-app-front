@@ -42,7 +42,8 @@ const links = [
     name: "Tratamientos",
     href: "/dashboard/tratamientos",
     icon: Shield,
-    color: "text-sky-400"
+    color: "text-sky-400",
+    showEver: true,
   },
     {
     name: "Inventario",

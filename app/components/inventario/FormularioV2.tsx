@@ -48,11 +48,12 @@ export function MensajeFormulario({ resultado }: { resultado: ResultadoFormulari
   </div>;
 }
 
-export function FormularioV2({ campos, action, texto, caducidad }: {
+export function FormularioV2({ campos, action, texto, caducidad, confirmacion }: {
   campos: Campo[];
   action: (formulario: FormData) => Promise<ResultadoFormulario>;
   texto: string;
   caducidad?: { fecha: string | null; version: number };
+  confirmacion?: string;
 }) {
   const [valores, setValores] = useState(() => Object.fromEntries(campos.map((campo) => [campo.nombre, campo.valor ?? ''])));
   const [vigente, setVigente] = useState(caducidad);
@@ -67,7 +68,8 @@ export function FormularioV2({ campos, action, texto, caducidad }: {
   }, null);
   const actual = vigente && caducidad && vigente.version > caducidad.version ? vigente : caducidad;
   function confirmar(event: FormEvent<HTMLFormElement>) {
-    if (actual && !window.confirm(`¿Cambiar la caducidad de ${actual.fecha ?? 'sin fecha'} a ${valores.caduca_el || 'sin fecha'}?`)) event.preventDefault();
+    const pregunta = actual ? `¿Cambiar la caducidad de ${actual.fecha ?? 'sin fecha'} a ${valores.caduca_el || 'sin fecha'}?` : confirmacion;
+    if (pregunta && !window.confirm(pregunta)) event.preventDefault();
   }
   return <form action={enviar} onSubmit={confirmar}>
     <fieldset disabled={pendiente} className="space-y-3">

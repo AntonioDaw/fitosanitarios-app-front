@@ -81,6 +81,6 @@ export const createTratamiento = async (formData: FormData): Promise<CreateTrata
     };
   }
 
-  revalidatePath('/dashboard/tratamientos');
-  redirect('/dashboard/tratamientos');
+  revalidatePath('/dashboard/tratamientos/legado');
+  redirect('/dashboard/tratamientos/legado');
 };

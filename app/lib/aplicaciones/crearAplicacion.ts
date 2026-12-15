@@ -68,8 +68,8 @@ export const createAplicacion = async (formData: FormData): Promise<CreateAplica
   }
 
   // Revalidar y redirigir
-  revalidatePath('/dashboard/aplicaciones');
-  redirect('/dashboard/aplicaciones');
+  revalidatePath('/dashboard/aplicaciones/legado');
+  redirect('/dashboard/aplicaciones/legado');
 
 
 };

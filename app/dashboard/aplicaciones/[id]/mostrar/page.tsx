@@ -12,14 +12,14 @@ const AplicacionShow = async ({
   const id = Number((await params).id);
 
   const breadCrumbs = [
-    { label: "Aplicacion", href: "/dashboard/aplicaciones" },
+    { label: "Aplicacion", href: "/dashboard/aplicaciones/legado" },
     { label: "Mostrar aplicacion", href: `/dashboard/aplicaciones/${id}/mostrar`, active: true }
   ];
 
   const aplicacion = await fetchAplicacion(id);
 
   if (!aplicacion.id) {
-    redirect('/dashboard/aplicaciones');
+    redirect('/dashboard/aplicaciones/legado');
   }
 
   return (

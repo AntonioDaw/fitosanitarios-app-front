@@ -83,6 +83,6 @@ console.log(result.data.productos[0])
     };
   }
 
-  revalidatePath('/dashboard/tratamientos');
-  redirect('/dashboard/tratamientos');
+  revalidatePath('/dashboard/tratamientos/legado');
+  redirect('/dashboard/tratamientos/legado');
 };
