@@ -1,33 +1,17 @@
+import Link from 'next/link';
+import { FormularioV2 } from '@/app/components/inventario/FormularioV2';
+import { camposProducto, unidades } from '@/app/components/productos/CamposProductoV2';
+import { altaProductoV2 } from '@/app/lib/inventario/v2-actions';
+import { usuarioInventario } from '@/app/lib/inventario/v2-api';
 
-import { bebas_Neue } from "@/app/ui/fonts";
-import { Breadcrumbs } from "anjrot-components";
-import { createProducto, CreateProductoResponse } from "@/app/lib/productos/crearProducto";
-import { FormWrapper } from "@/app/components/productos/FormWrapper";
-
-const breadCrumbs = [
-  { label: "Producto", href: "/dashboard/productos" },
-  { label: "Añadir Producto", href: "/dashboard/productos/create", active: true }
-];
-
-const AñadirProducto = async () => {
-  const action = async (formData: FormData): Promise<CreateProductoResponse> => {
-    'use server';
-    return createProducto(formData);
-  };
-  return (
-    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-8">
-      <div className="w-full max-w-2xl">
-        <Breadcrumbs
-          breadcrumb={breadCrumbs}
-          className={`${bebas_Neue.className} mb-6`}
-        />
-        <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
-          <h1 className="text-2xl font-bold mb-4 text-center">Nuevo Producto</h1>
-          <FormWrapper action={action} />
-        </div>
-      </div>
-    </main>
-  );
-};
-
-export default AñadirProducto;
+export default async function CrearProducto() {
+  await usuarioInventario(true);
+  return <main className="mx-auto max-w-2xl p-4 md:p-8 space-y-4">
+    <Link href="/dashboard/productos" className="underline">Volver a productos</Link>
+    <h1 className="text-2xl font-bold">Nuevo producto</h1>
+    <FormularioV2 action={altaProductoV2} campos={[
+      ...camposProducto(),
+      { nombre: 'unidad_base', titulo: 'Unidad base', opciones: unidades, requerido: true },
+    ]} texto="Crear producto" />
+  </main>;
+}

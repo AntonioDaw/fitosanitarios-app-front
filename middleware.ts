@@ -1,6 +1,6 @@
 import { auth } from './auth';
 
-const adminSections = ['tratamientos', 'parcelas', 'cultivos', 'inventario', 'productos', 'usuarios'];
+const adminSections = ['tratamientos', 'parcelas', 'cultivos', 'inventario/envases', 'inventario/recepcion', 'productos/create', 'productos/envases', 'usuarios'];
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
@@ -15,7 +15,8 @@ export default auth((req) => {
     const prefix = `/dashboard/${section}`;
     return pathname === prefix || pathname.startsWith(`${prefix}/`);
   });
-  if (requiresAdmin && session?.user.role !== 'admin') {
+  const isProductEdit = /^\/dashboard\/productos\/[^/]+\/edit(?:\/|$)/.test(pathname);
+  if ((requiresAdmin || isProductEdit) && session?.user.role !== 'admin') {
     return Response.redirect(new URL('/nopermitido', origin));
   }
 });

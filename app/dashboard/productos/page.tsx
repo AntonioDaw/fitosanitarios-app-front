@@ -1,38 +1,32 @@
-'use client';
+import Link from 'next/link';
+import { FiltrosConsulta, PaginacionConsulta, TablaConsulta, enlaceConsulta, panelConsulta, parametrosConsulta, type Consulta } from '@/app/components/inventario/ConsultasV2';
+import { leerInventario, usuarioInventario } from '@/app/lib/inventario/v2-api';
+import type { Pagina, ProductoCatalogo } from '@/app/lib/inventario/v2-types';
 
-import React from 'react';
-
-import PaginatedTable from '@/app/components/productos/PaginatedTable';
-import { usePaginateFetch } from '@/app/hooks/usePaginateFetch';
-import { Producto } from '@/app/types';
-import {fetchTableProducto } from '@/app/lib/productos/table';
-
-
-
-export default function ProductosPage() {
-  const {
-    data,
-    page,
-    totalPages,
-    setPage,
-    query,
-    setQuery,
-    refetch
-  } = usePaginateFetch<Producto>(fetchTableProducto);
-
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-white-50">
-      <div className="w-full">
-        <PaginatedTable
-          data={data}
-          page={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-          query={query}
-          setQuery={setQuery}
-          onDelete={refetch}
-        />
-      </div>
-    </div>
-  );
+export default async function ProductosPage({ searchParams }: { searchParams: Promise<Consulta> }) {
+  const admin = (await usuarioInventario()).role === 'admin';
+  const orden: [string, string][] = [['id', 'Identificador'], ['nombre', 'Nombre']];
+  if (admin) orden.push(['precio', 'Precio de catálogo']);
+  const params = parametrosConsulta(await searchParams, orden);
+  const pagina = await leerInventario<Pagina<ProductoCatalogo>>('/api/productos', params);
+  return <main className={panelConsulta}>
+    <h1 className="text-2xl font-bold">Productos</h1>
+    {admin && <Link className={enlaceConsulta} href="/dashboard/productos/create">Añadir producto</Link>}
+    <FiltrosConsulta params={params} orden={orden} />
+    <TablaConsulta columnas={['Producto', 'Sustancia activa', 'Presentación', 'Unidad base', ...(admin ? ['Precio de catálogo', 'Acciones'] : [])]}
+      filas={pagina.data.map((producto) => ({
+        id: producto.id,
+        valores: [
+          producto.unidad_base ? <Link className={enlaceConsulta} href={`/dashboard/inventario/${producto.id}`}>{producto.nombre}</Link> : producto.nombre,
+          producto.sustancia_activa, producto.presentacion ?? '—', producto.unidad_base ?? 'Sin clasificar',
+          ...(admin ? [
+            producto.precio === null ? '—' : `${producto.precio} EUR`,
+            <Link key="editar" className={enlaceConsulta} href={`/dashboard/productos/${producto.id}/edit`}>
+              {producto.unidad_base ? 'Editar' : 'Editar o clasificar'}
+            </Link>,
+          ] : []),
+        ],
+      }))} />
+    <PaginacionConsulta params={params} pagination={pagina.pagination} />
+  </main>;
 }

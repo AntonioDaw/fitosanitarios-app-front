@@ -35,7 +35,8 @@ const links = [
     name: "Productos",
     href: "/dashboard/productos",
     icon: Biohazard,
-    color: "text-orange-400"
+    color: "text-orange-400",
+    showEver: true,
   },
   {
     name: "Tratamientos",
@@ -47,7 +48,8 @@ const links = [
     name: "Inventario",
     href: "/dashboard/inventario",
     icon: FaTruckLoading,
-    color: "text-black"
+    color: "text-black",
+    showEver: true,
   },
       {
     name: "Usuarios",

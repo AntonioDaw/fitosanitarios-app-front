@@ -1,42 +1,37 @@
+import Link from 'next/link';
+import { FormularioV2 } from '@/app/components/inventario/FormularioV2';
+import { idDeRuta } from '@/app/components/inventario/ConsultasV2';
+import { camposProducto, unidades } from '@/app/components/productos/CamposProductoV2';
+import { cambiarMinimo, clasificarProducto, editarDatosProducto } from '@/app/lib/inventario/v2-actions';
+import { inventarioApi, leerInventario, usuarioInventario } from '@/app/lib/inventario/v2-api';
+import type { Pagina, ProductoCatalogo, StockProducto } from '@/app/lib/inventario/v2-types';
 
-import { FormWrapper } from '@/app/components/productos/FormWrapper';
-import { fetchProducto } from '@/app/lib/api';
-import { updateProducto, UpdateProductoResponse } from '@/app/lib/productos/editarProducto';
-import { bebas_Neue } from '@/app/ui/fonts';
-import { Breadcrumbs } from 'anjrot-components';
-
-type PageProps = {
-    params: Promise<{ id: string }>;
-};
-const EditProductoPage = async ({ params }: PageProps) => {
-    const id = Number((await params).id);
-
-    const producto = await fetchProducto(id);
-
-    const breadCrumbs = [
-      { label: "Productos", href: "/dashboard/productos" },
-      { label: "Editar Producto", href: `/dashboard/productos/${id}/edit`, active: true }
-    ];
-
-    const action = async (formData: FormData): Promise<UpdateProductoResponse> => {
-        'use server';
-        return updateProducto(formData, id);
-    };
-    return (
-        <main className="min-h-screen flex flex-col items-center justify-start px-4 py-8">
-            <div className="w-full max-w-2xl">
-                    <Breadcrumbs
-                      breadcrumb={breadCrumbs}
-                      className={`${bebas_Neue.className} mb-6`}
-                    />
-                    <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
-                      <h1 className="text-2xl font-bold mb-4 text-center">Editar Producto</h1>
-            <FormWrapper  action={action} initialValues={producto} />
-                    </div>
-            </div>
-        </main>
-        
-    );
-};
-
-export default EditProductoPage
+export default async function EditarProducto({ params }: { params: Promise<{ id: string }> }) {
+  await usuarioInventario(true);
+  const id = idDeRuta((await params).id);
+  const producto = await leerInventario<ProductoCatalogo>(`/api/productos/${id}`);
+  const stock = producto.unidad_base
+    ? (await leerInventario<Pagina<StockProducto>>(inventarioApi, new URLSearchParams({ producto_id: String(id) }))).data[0] : undefined;
+  return <main className="mx-auto max-w-2xl p-4 md:p-8 space-y-6">
+    <Link href="/dashboard/productos" className="underline">Volver a productos</Link>
+    <h1 className="text-2xl font-bold">Editar {producto.nombre}</h1>
+    <section className="border rounded p-4 space-y-2">
+      <h2 className="text-lg font-semibold">Datos del producto</h2>
+      <FormularioV2 action={editarDatosProducto.bind(null, id)} campos={camposProducto(producto)} texto="Guardar datos" />
+    </section>
+    <section className="border rounded p-4 space-y-2">
+      <h2 className="text-lg font-semibold">Unidad base</h2>
+      <p>{producto.unidad_base ? 'Los cambios de unidad están sujetos al historial y al stock mínimo del producto.' : 'Confirma la unidad del producto consultando su documentación.'}</p>
+      <FormularioV2 action={clasificarProducto.bind(null, id)} campos={[
+        { nombre: 'unidad_base', titulo: 'Unidad base', opciones: unidades, valor: producto.unidad_base ?? '', requerido: true },
+      ]} texto={producto.unidad_base ? 'Guardar unidad' : 'Clasificar producto'} />
+    </section>
+    {producto.unidad_base && <section className="border rounded p-4 space-y-2">
+      <h2 className="text-lg font-semibold">Stock mínimo</h2>
+      <p>Deja el campo vacío para retirar el umbral.</p>
+      <FormularioV2 action={cambiarMinimo.bind(null, id)} campos={[
+        { nombre: 'stock_minimo', titulo: `Stock mínimo (${producto.unidad_base})`, tipo: 'decimal', valor: stock?.stock_minimo ?? '' },
+      ]} texto="Guardar stock mínimo" />
+    </section>}
+  </main>;
+}
