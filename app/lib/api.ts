@@ -1,6 +1,6 @@
 'use server'
 import { auth } from "@/auth";
-import { Tipo, Sector, Cultivo, Tratamiento, Producto, Parcela, Aplicacion, User} from "../types";
+import { Tipo, Sector, Cultivo, Parcela, User} from "../types";
 import { fetchWithAuth, laravelErrorMessage, requestLaravelWithAuth } from './laravel-auth';
 
 // ─── TIPOS ──────────────────────────────────────────────
@@ -62,19 +62,13 @@ export const deleteCultivo = async (id: number) => {
   }
 };
 
-export const deleteTratamiento = async (id: number) => {
-  try {
-    await fetchWithAuth(`/api/tratamientos/${id}`, { method: 'DELETE' });
-  } catch (error) {
-    console.error('Error al borrar el tratamiento:', error);
-  }
-};
-
 export const deleteProducto = async (id: number) => {
   try {
     await fetchWithAuth(`/api/productos/${id}`, { method: 'DELETE' });
+    return null;
   } catch (error) {
     console.error('Error al borrar el producto:', error);
+    return 'No se pudo eliminar el producto. Comprueba si tiene referencias en el inventario.';
   }
 };
 
@@ -96,17 +90,6 @@ export const deleteSector = async (id: number): Promise<string | null> => {
   }
 };
 
-export const deleteAplicacion = async (id: number): Promise<string | null> => {
-  try {
-    await fetchWithAuth(`/api/aplicaciones/${id}`, { method: 'DELETE' });
-    return null;
-  } catch (error) {
-    console.error('Error al borrar la aplicación:', error);
-    return 'No se pudo eliminar la aplicación.';
-  }
-};
-
-/** Devuelve un mensaje de error para la interfaz o `null` si la API confirma la baja. */
 export const deleteUsuario = async (id: number): Promise<string | null> => {
   try {
     const session = await auth();
@@ -162,90 +145,6 @@ export const fetchSectoresVacios = async () => {
   }
 };
 
-export const fetchTratamientosTipo = async (tipoId: number): Promise<Tratamiento[]> => {
-  try {
-    const response = await fetchWithAuth(`/api/tratamientos/tipo/${tipoId}`);
-    const result = await response.json();
-    return result.data as Tratamiento[];
-  } catch (error) {
-    console.error('Error al obtener los tratamientos por tipo:', error);
-    return [];
-  }
-};
-
-export const cambiarEstado = async (Id: number) => {
-  try {
-    await fetchWithAuth(`/api/tratamientos/${Id}/avanzar`, {
-      method: 'POST',
-    });
-  } catch (error) {
-    console.error('Error al avanzar estado del tratamiento:', error);
-  }
-};
-
-export const fetchTratamiento = async (Id: number): Promise<Tratamiento> => {
-  try {
-    const response = await fetchWithAuth(`/api/tratamientos/${Id}`);
-    const result = await response.json();
-    return result as Tratamiento;
-  } catch (error) {
-    console.error('Error al obtener tratamiento:', error);
-    return {} as Tratamiento;
-  }
-};
-
-export const fetchTratamientos = async (): Promise<Tratamiento[]> => {
-  try {
-    const url = '/api/tratamientos?per_page=50';
-    const response = await fetchWithAuth(url);
-    const first = await response.json() as { data: Tratamiento[]; pagination: { last_page: number } };
-    const remaining = await Promise.all(
-      Array.from({ length: first.pagination.last_page - 1 }, async (_, index) => {
-        const response = await fetchWithAuth(`${url}&page=${index + 2}`);
-        const result = await response.json() as { data: Tratamiento[] };
-        return result.data;
-      }),
-    );
-    return first.data.concat(...remaining);
-  } catch (error) {
-    console.error('Error al obtener tratamientos:', error);
-    return [];
-  }
-};
-
-export const fetchCultivos = async () => {
-  try {
-    const response = await fetchWithAuth(`/api/listacultivos`);
-    const result = await response.json();
-    return result.data as Cultivo[];
-  } catch (error) {
-    console.error('Error al obtener cultivos:', error);
-    return [];
-  }
-};
-
-export const fetchProductos = async () => {
-  try {
-    const response = await fetchWithAuth(`/api/listaproductos`);
-    const result = await response.json();
-    return result.data as Producto[];
-  } catch (error) {
-    console.error('Error al obtener productos:', error);
-    return [];
-  }
-};
-
-export const fetchProducto = async (Id: number): Promise<Producto> => {
-  try {
-    const response = await fetchWithAuth(`/api/productos/${Id}`);
-    const result = await response.json();
-    return result as Producto;
-  } catch (error) {
-    console.error('Error al obtener producto:', error);
-    return {} as Producto;
-  }
-};
-
 export const fetchParcela = async (Id: number): Promise<Parcela> => {
   try {
     const response = await fetchWithAuth(`/api/parcelas/${Id}`);
@@ -267,41 +166,6 @@ export const fetchParcelas = async () => {
     return [];
   }
 };
-
-export const fetchAplicacion = async (Id: number): Promise<Aplicacion> => {
-  try {
-    const response = await fetchWithAuth(`/api/aplicaciones/${Id}`);
-    const result = await response.json();
-    return result as Aplicacion;
-  } catch (error) {
-    console.error('Error al obtener aplicación:', error);
-    return {} as Aplicacion;
-  }
-};
-
-export const fetchTratamientosForm = async (): Promise<Tratamiento[]> => {
-  try {
-    const response = await fetchWithAuth(`/api/tratamientos/form`);
-    const result = await response.json();
-    return result.data as Tratamiento[];
-  } catch (error) {
-    console.error('Error al obtener tratamientos para formulario:', error);
-    return [];
-  }
-};
-
-export const fetchSectoresPorTipo = async (tipo_id: number) => {
-  const res = await fetchWithAuth(`/api/sectores/cultivos/${tipo_id}`);
-  const data = await res.json();
-  return data.data;
-};
-
-export async function accionAplicacion(id: number, accion: 'aprobar' | 'rechazar') {
-  const url = `/api/aplicaciones/${accion}/${id}`;
-
-  const res = await fetchWithAuth(url, { method: 'POST' });
-  return await res.json();
-}
 
 export const fetchTableUsers = async (query?: string, currentPage?: number) => {
   try {

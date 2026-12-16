@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { FaTrash } from 'react-icons/fa';
 import toast from 'react-hot-toast';
-import { deleteAplicacion, deleteCultivo, deleteParcela, deleteProducto, deleteSector, deleteUsuario } from '../lib/api';
+import { deleteCultivo, deleteParcela, deleteProducto, deleteSector, deleteUsuario } from '../lib/api';
 import ConfirmModal from './ConfirmarModal';
 
 type DeleteButtonProps = {
@@ -23,16 +23,13 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
       await deleteCultivo(id);
     }
     if (tipo === 'Producto') {
-      await deleteProducto(id);
+      error = await deleteProducto(id);
     }
     if (tipo === 'Parcela') {
       await deleteParcela(id);
     }
     if (tipo === 'Sector') {
       error = await deleteSector(id);
-    }
-    if (tipo === 'Aplicacion') {
-      error = await deleteAplicacion(id);
     }
     if (tipo === 'Usuario') {
       error = await deleteUsuario(id);

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { FiltrosConsulta, PaginacionConsulta, TablaConsulta, enlaceConsulta, panelConsulta, parametrosConsulta, type Consulta } from '@/app/components/inventario/ConsultasV2';
 import { leerInventario, usuarioInventario } from '@/app/lib/inventario/v2-api';
 import type { Pagina, ProductoCatalogo } from '@/app/lib/inventario/v2-types';
+import EliminarProducto from '@/app/components/productos/EliminarProducto';
 
 export default async function ProductosPage({ searchParams }: { searchParams: Promise<Consulta> }) {
   const admin = (await usuarioInventario()).role === 'admin';
@@ -21,9 +22,12 @@ export default async function ProductosPage({ searchParams }: { searchParams: Pr
           producto.sustancia_activa, producto.presentacion ?? '—', producto.unidad_base ?? 'Sin clasificar',
           ...(admin ? [
             producto.precio === null ? '—' : `${producto.precio} EUR`,
-            <Link key="editar" className={enlaceConsulta} href={`/dashboard/productos/${producto.id}/edit`}>
-              {producto.unidad_base ? 'Editar' : 'Editar o clasificar'}
-            </Link>,
+            <span key="acciones" className="inline-flex items-center gap-3">
+              <Link className={enlaceConsulta} href={`/dashboard/productos/${producto.id}/edit`}>
+                {producto.unidad_base ? 'Editar' : 'Editar o clasificar'}
+              </Link>
+              <EliminarProducto id={producto.id} />
+            </span>,
           ] : []),
         ],
       }))} />

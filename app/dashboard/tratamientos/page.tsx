@@ -12,7 +12,6 @@ export default async function Tratamientos({ searchParams }: { searchParams: Pro
     <h1 className="text-2xl font-bold">Tratamientos</h1>
     {admin && <nav className="flex flex-wrap gap-4">
       <Link href="/dashboard/tratamientos/nuevo" className={enlaceConsulta}>Nuevo tratamiento</Link>
-      <Link href="/dashboard/tratamientos/legado" className={enlaceConsulta}>Tratamientos legados</Link>
     </nav>}
     <form className="flex flex-wrap gap-3 items-end">
       <label className="grid gap-1">Buscar <input name="search" defaultValue={params.get('search') ?? ''} maxLength={255} className="rounded border p-2" /></label>

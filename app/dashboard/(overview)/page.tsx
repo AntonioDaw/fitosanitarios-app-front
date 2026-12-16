@@ -16,9 +16,9 @@ const Dashboard = async () => {
   const admin = (await auth())?.user.role === 'admin';
   const indicadores = [
     { nombre: 'Aplicaciones pendientes', ruta: '/aplicaciones?estado=pendiente', api: '/aplicaciones?estado=pendiente' },
-    { nombre: 'Estado: stock actual bajo mínimo', ruta: '/inventario?estado=bajo_minimo_actual', api: '/inventario?estado=bajo_minimo_actual' },
-    { nombre: 'Estado: proyección bajo mínimo', ruta: '/inventario?estado=bajo_minimo_proyectado', api: '/inventario?estado=bajo_minimo_proyectado' },
-    { nombre: 'Proyección negativa', ruta: '/inventario?estado=deficit_proyectado', api: '/inventario?estado=deficit_proyectado' },
+    { nombre: 'Stock actual bajo mínimo, sin déficit proyectado', ruta: '/inventario?estado=bajo_minimo_actual', api: '/inventario?estado=bajo_minimo_actual' },
+    { nombre: 'Proyección bajo mínimo, sin déficit', ruta: '/inventario?estado=bajo_minimo_proyectado', api: '/inventario?estado=bajo_minimo_proyectado' },
+    { nombre: 'Proyección negativa, prioridad máxima', ruta: '/inventario?estado=deficit_proyectado', api: '/inventario?estado=deficit_proyectado' },
     { nombre: 'Incidencias abiertas', ruta: '/inventario/incidencias?estado=abierta', api: '/inventario/incidencias?estado=abierta' },
   ];
   const resumen = admin ? await Promise.all(indicadores.map(async (i) => {
@@ -45,7 +45,7 @@ const Dashboard = async () => {
               {i.nombre} <strong className="block">{i.total ?? 'No disponible'}</strong>
             </Link>)}
         </div>
-        <p>Los estados de inventario son excluyentes. El déficit proyectado tiene prioridad sobre los avisos de mínimo.</p>
+        <p>Cada producto se cuenta una sola vez, según su estado operativo de mayor gravedad. El déficit proyectado tiene prioridad sobre los avisos de mínimo.</p>
       </section>}
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

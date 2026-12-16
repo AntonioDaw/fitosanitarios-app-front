@@ -18,7 +18,6 @@ export default async function Aplicaciones({ searchParams }: { searchParams: Pro
     <nav className="flex flex-wrap gap-4">
       <Link className={enlaceConsulta} href="/dashboard/aplicaciones/nueva">Registrar aplicación</Link>
       {usuario.role === 'admin' && <Link className={enlaceConsulta} href="/dashboard/aplicaciones?estado=pendiente">Revisar pendientes de aprobación</Link>}
-      <Link className={enlaceConsulta} href="/dashboard/aplicaciones/legado">Aplicaciones legadas</Link>
     </nav>
     <form className="flex flex-wrap gap-3 items-end">
       <label className="grid gap-1">Estado <select className="rounded border p-2" name="estado" defaultValue={params.get('estado') ?? ''}>
