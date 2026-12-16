@@ -14,6 +14,7 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
   const pagina = await leerInventario<Pagina<StockProducto>>(inventarioApi, params);
   return <main className={panelConsulta}>
     <h1 className="text-2xl font-bold">Inventario</h1>
+    {admin && <Link className={enlaceConsulta} href="/dashboard/inventario/incidencias">Incidencias de inventario</Link>}
     <p>El stock tras aprobación resta el consumo pendiente del stock utilizable. Es una proyección sin reserva de existencias.</p>
     {admin && <p>Para registrar una recepción, abre el producto correspondiente. Los productos sin unidad se clasifican desde <Link className={enlaceConsulta} href="/dashboard/productos">Productos</Link>.</p>}
     <FiltrosConsulta params={params} orden={orden} filtros={filtros} />

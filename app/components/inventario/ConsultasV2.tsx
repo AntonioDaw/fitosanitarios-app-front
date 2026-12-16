@@ -22,11 +22,15 @@ export function parametrosConsulta(query: Consulta, orden: Opcion[], filtros: Op
   return params;
 }
 
-export function FiltrosConsulta({ params, orden, filtros, filtro = 'estado', etiqueta = 'Estado' }: {
-  params: URLSearchParams; orden: Opcion[]; filtros?: Opcion[]; filtro?: string; etiqueta?: string;
+export function FiltrosConsulta({ params, orden, filtros, filtro = 'estado', etiqueta = 'Estado', fechas = false }: {
+  params: URLSearchParams; orden: Opcion[]; filtros?: Opcion[]; filtro?: string; etiqueta?: string; fechas?: boolean;
 }) {
   return <form className="flex flex-wrap items-end gap-3 my-4">
     {params.has('lote_id') && <input type="hidden" name="lote_id" value={params.get('lote_id') ?? ''} />}
+    {fechas && <>
+      <label className="grid gap-1">Desde <input type="date" name="desde" className="border rounded p-2" defaultValue={params.get('desde') ?? ''} /></label>
+      <label className="grid gap-1">Hasta <input type="date" name="hasta" className="border rounded p-2" defaultValue={params.get('hasta') ?? ''} /></label>
+    </>}
     <label className="grid gap-1">Buscar <input className="border rounded p-2" name="search" defaultValue={params.get('search') ?? ''} maxLength={255} /></label>
     {filtros && <label className="grid gap-1">{etiqueta} <select className="border rounded p-2" name={filtro} defaultValue={params.get(filtro) ?? ''}>
       <option value="">Todos</option>{filtros.map(([key, label]) => <option key={key} value={key}>{label}</option>)}

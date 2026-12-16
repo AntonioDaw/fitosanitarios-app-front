@@ -48,6 +48,7 @@ export interface StockProducto extends Saldo {
   estado_inventario: keyof typeof estadosStock;
 }
 export interface Lote extends Saldo {
+  saldo_version?: number;
   numero_lote: string;
   caducado: boolean;
   caducidad: string | null;
@@ -76,6 +77,10 @@ export interface Adquisicion {
   observaciones: string | null;
 }
 export interface Movimiento {
+  lote_id: number;
+  adquisicion_id: number | null;
+  aplicacion_id: number | null;
+  movimiento_revertido_id: number | null;
   id: number;
   actor_id: number;
   operacion_id: number;
@@ -98,6 +103,8 @@ export interface Rectificacion {
   ocurrida_en: string;
 }
 export type ResultadoFormulario = {
+  saldo?: { version: number; fisico: string };
+  operacionId?: number | null;
   ok: boolean;
   mensaje: string;
   errores?: Record<string, string[] | undefined>;

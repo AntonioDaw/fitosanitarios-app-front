@@ -24,6 +24,8 @@ export async function leerInventario<T>(ruta: string, parametros?: URLSearchPara
 }
 
 const conflictos: Record<string, string> = {
+  SALDO_DESACTUALIZADO: 'Cambió el saldo. Revisa el recuento frente al saldo vigente y vuelve a confirmar.',
+  STOCK_FISICO_INSUFICIENTE: 'El saldo físico ya no cubre esta baja. Consulta las existencias antes de continuar.',
   UNIDAD_BASE_EN_USO: 'La unidad está vinculada a existencias, a un mínimo o a una receta. Conserva la unidad vigente.',
   CADUCIDAD_DESACTUALIZADA: 'Otro administrador cambió la caducidad. Revisa la fecha vigente antes de confirmar de nuevo.',
   CADUCIDAD_LOTE_INCOMPATIBLE: 'La fecha no coincide con la caducidad del lote. Revisa el lote y, si procede, rectifica su fecha desde el inventario.',
@@ -51,15 +53,20 @@ export async function escribirInventario(
     return { ok: false, incierto: true, mensaje: 'No se recibió confirmación. Comprueba el estado antes de iniciar otra operación.' };
   }
 
-  if (respuesta.ok) return {
+  if (respuesta.ok) {
+    const resultado: { data?: { operacion_id?: number | null } } | null = await respuesta.json().catch(() => null);
+    return {
     ok: true,
+    operacionId: resultado?.data?.operacion_id,
     mensaje: respuesta.headers.get('Idempotency-Replayed') === 'true'
       ? 'Recepción confirmada. La operación ya estaba registrada.' : 'Operación guardada.',
-  };
+    };
+  }
 
   const estado = respuesta.status;
   const cuerpo = estado === 409 || estado === 422 ? await respuesta.json().catch(() => null) as {
     code?: string; errors?: ResultadoFormulario['errores']; caduca_el?: string | null; caducidad_version?: number;
+    saldo_version?: number; stock_fisico?: string;
   } | null : null;
   const codigo = cuerpo?.code;
   const errorId = respuesta.headers.get('X-Error-Id');
@@ -73,6 +80,8 @@ export async function escribirInventario(
   };
   return {
     ok: false, estado, codigo, errores: cuerpo?.errors, incierto: estado >= 500,
+    saldo: codigo === 'SALDO_DESACTUALIZADO' && typeof cuerpo?.saldo_version === 'number' && typeof cuerpo.stock_fisico === 'string'
+      ? { version: cuerpo.saldo_version, fisico: cuerpo.stock_fisico } : undefined,
     mensaje: mensajes[estado] ?? `No se pudo confirmar la operación.${referencia}`,
     caducidad: codigo === 'CADUCIDAD_DESACTUALIZADA' && typeof cuerpo?.caducidad_version === 'number'
       ? { fecha: cuerpo.caduca_el ?? null, version: cuerpo.caducidad_version } : undefined,

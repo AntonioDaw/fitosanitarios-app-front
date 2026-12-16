@@ -27,6 +27,7 @@ export default async function LotesProducto({ params, searchParams }: {
       <Link href={`/dashboard/productos/${id}/edit`} className={enlaceConsulta}>Editar producto y stock mínimo</Link>
       <Link href={`${base}/historial/adquisiciones`} className={enlaceConsulta}>Historial de adquisiciones</Link>
       <Link href={`${base}/historial/movimientos`} className={enlaceConsulta}>Historial de movimientos</Link>
+      <Link href={`${base}/operaciones?tipo=baja_producto`} className={enlaceConsulta}>Baja de existencias del producto</Link>
     </nav>}
     <FiltrosConsulta params={consulta} orden={orden} filtros={filtros} filtro="caducado" etiqueta="Caducidad" />
     <TablaConsulta columnas={['Lote', 'Caducidad', 'Stock físico', 'Stock utilizable', ...(admin ? ['Valor físico / utilizable', 'Detalle y rectificación'] : [])]}
@@ -39,6 +40,8 @@ export default async function LotesProducto({ params, searchParams }: {
             lote.valoraciones?.map((valor) => `${valor.valor_fisico} / ${valor.valor_utilizable} ${valor.moneda}`).join(', ') || '—',
             <div key="detalle" className="space-y-2 min-w-48">
               <nav className="flex flex-wrap gap-3" aria-label={`Detalle del lote ${lote.numero_lote}`}>
+                <Link href={`${base}/operaciones?tipo=ajuste&lote_id=${lote.id}&lote=${encodeURIComponent(lote.numero_lote)}`} className={enlaceConsulta}>Ajustar saldo</Link>
+                <Link href={`${base}/operaciones?tipo=baja_lote&lote_id=${lote.id}&lote=${encodeURIComponent(lote.numero_lote)}`} className={enlaceConsulta}>Dar de baja lote</Link>
                 <Link href={`${base}/historial/partidas?lote_id=${lote.id}`} className={enlaceConsulta}>Partidas</Link>
                 <Link href={`${base}/historial/adquisiciones?lote_id=${lote.id}`} className={enlaceConsulta}>Adquisiciones</Link>
                 <Link href={`${base}/historial/movimientos?lote_id=${lote.id}`} className={enlaceConsulta}>Movimientos</Link>
