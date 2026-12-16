@@ -49,6 +49,7 @@ export type FaltanteFIFO = {
 };
 export type LoteRevision = { id: number; producto_id: number; numero_lote: string; caducidad: string | null; stock_actual_utilizable: string };
 export type PropuestaFIFO = { propuesta_id: string; asignaciones: AsignacionFIFO[]; faltantes: FaltanteFIFO[]; coste_estimado: Importe[] };
+export type PropuestaManual = PropuestaFIFO & { valoracion_id: string; costes: NonNullable<AplicacionV2['costes']> };
 export type RevisionConsumo = { propuesta: PropuestaFIFO; lotes: LoteRevision[] };
 export type Respuesta<T> = ResultadoFormulario & { datos?: T; versiones?: ReferenciaReceta[]; faltantes?: FaltanteFIFO[] };
 export const estadosAplicacion = {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { prepararManual, sumarImportes, validarManual } from '../app/lib/aplicaciones/revision-consumos.ts';
+import { aprobar, previsualizacionManual } from '../app/lib/aplicaciones/v2-esquemas.ts';
 
 const lotes = [
   { id: 8, producto_id: 3, numero_lote: 'LOTE-A', caducidad: null, stock_actual_utilizable: '2.250000' },
@@ -45,4 +46,13 @@ test('suma únicamente los importes de Laravel con los céntimos exactos', () =>
     { moneda: 'EUR', coste: '999999999999999999.98' },
     { moneda: 'EUR', coste: '0.03' },
   ]), [{ moneda: 'EUR', coste: '1000000000000000000.01' }]);
+});
+
+test('exige una valoración revisada para aprobar manualmente y la excluye de la consulta', () => {
+  const seleccion = { modo: 'manual', asignaciones: [{ consumo_id: 4, lote_id: 8, cantidad: '1.125000' }] };
+  const huella = 'a'.repeat(64);
+  assert.equal(previsualizacionManual.safeParse(seleccion).success, true);
+  assert.equal(aprobar.safeParse({ ...seleccion, propuesta_id: huella }).success, false);
+  assert.equal(aprobar.safeParse({ ...seleccion, propuesta_id: huella, valoracion_id: huella }).success, true);
+  assert.equal(aprobar.safeParse({ ...seleccion, propuesta_id: huella, valoracion_id: 'caducada' }).success, false);
 });

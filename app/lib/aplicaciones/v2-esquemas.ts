@@ -31,10 +31,11 @@ export const aplicacion = vigenciaAplicacion.extend({
 export const huella = z.string().regex(/^[a-f0-9]{64}$/);
 export const aprobar = z.discriminatedUnion('modo', [
   z.object({ modo: z.literal('fifo'), propuesta_id: huella }),
-  z.object({ modo: z.literal('manual'), propuesta_id: huella, asignaciones: z.array(z.object({
+  z.object({ modo: z.literal('manual'), propuesta_id: huella, valoracion_id: huella, asignaciones: z.array(z.object({
     consumo_id: id, lote_id: id, cantidad: decimalPositivo,
   })).min(1).max(2000) }),
 ]);
+export const previsualizacionManual = aprobar.options[1].omit({ propuesta_id: true, valoracion_id: true });
 export const anular = z.object({
   modalidad: z.enum(['con_reintegro', 'sin_reintegro'], { errorMap: () => ({ message: 'Selecciona la modalidad de anulación.' }) }),
   motivo: z.string().trim().min(1, 'Indica el motivo de la anulación.').max(4000),

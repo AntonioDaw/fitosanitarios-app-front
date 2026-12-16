@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { requestLaravelWithAuth } from '../laravel-auth';
-import { altaTratamiento, anular, aplicacion, aprobar, descripcion, editarReceta, huella, observacion, vigenciaAplicacion } from './v2-esquemas';
-import type { AplicacionV2, Elegibilidad, LoteRevision, Previsualizacion, PropuestaFIFO, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
+import { altaTratamiento, anular, aplicacion, aprobar, descripcion, editarReceta, huella, observacion, previsualizacionManual, vigenciaAplicacion } from './v2-esquemas';
+import type { AplicacionV2, Elegibilidad, LoteRevision, Previsualizacion, PropuestaFIFO, PropuestaManual, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
 import type { Lote, Pagina, ProductoCatalogo } from '../inventario/v2-types';
 
 const base = '/api/v2';
@@ -22,6 +22,7 @@ const mensajes: Record<string, string> = {
   PREVISUALIZACION_DESACTUALIZADA: 'La receta, la selección o el territorio cambiaron. Revisa otra previsualización.',
   STOCK_INSUFICIENTE: 'Las existencias utilizables no cubren la selección. Actualiza la propuesta y revisa las cantidades.',
   PROPUESTA_DESACTUALIZADA: 'Cambió la disponibilidad. Consulta otra propuesta y vuelve a revisar la selección.',
+  VALORACION_DESACTUALIZADA: 'La valoración revisada cambió. Consulta otra previsualización antes de aprobar.',
   INVENTARIO_OCUPADO: 'Otra operación está usando el inventario. Actualiza la propuesta antes de volver a confirmar.',
   ESTADO_APLICACION_INCOMPATIBLE: 'La aplicación ya cambió de estado. Comprueba el detalle actualizado.',
 };
@@ -174,6 +175,12 @@ export async function aprobarAplicacionV2(id: number, input: unknown): Promise<R
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
   const r = validar(aprobar, input);
   return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/aprobar`, 'POST', r.datos, true, 'aplicaciones');
+}
+
+export async function previsualizarAsignacionesV2(id: number, input: unknown): Promise<Respuesta<PropuestaManual>> {
+  if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
+  const r = validar(previsualizacionManual, input);
+  return r.fallo ?? enviar<PropuestaManual>(`${base}/aplicaciones/${id}/previsualizar-asignaciones`, 'POST', r.datos, true);
 }
 
 export async function anularAplicacionV2(id: number, input: unknown): Promise<Respuesta<AplicacionV2>> {
