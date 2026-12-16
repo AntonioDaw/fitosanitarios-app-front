@@ -2,10 +2,11 @@ import React from 'react';
 
 interface LoginFormProps {
   error: string | null;
+  procesando: boolean;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
 }
 
-export default function LoginForm({ error, onSubmit }: LoginFormProps) {
+export default function LoginForm({ error, onSubmit, procesando }: LoginFormProps) {
   return (
     <div className="max-w-md mx-auto mt-12 p-6 bg-white rounded-xl shadow-xl">
       <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">Iniciar sesión</h2>
@@ -44,9 +45,10 @@ export default function LoginForm({ error, onSubmit }: LoginFormProps) {
 
         <button
           type="submit"
+          disabled={procesando}
           className="w-full flex justify-center py-2 px-4 bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-none rounded-md text-white font-semibold transition"
         >
-          Iniciar sesión
+          {procesando ? 'Comprobando…' : 'Iniciar sesión'}
         </button>
       </form>
     </div>

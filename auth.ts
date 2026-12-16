@@ -49,14 +49,12 @@ export const authOptions: NextAuthConfig = {
             body: JSON.stringify({ email, password })
           });
 
-          if (login.status !== 200) {
-
-            return null;
-          }
+          if (login.status === 401 || login.status === 422) return null;
+          if (!login.ok) throw new Error('Laravel no está disponible para autenticar.');
           const user = laravelLogin.parse(await login.json());
           return { id: user.id, name: user.name, role: user.role, token: user.token, laravelExpiresAt: user.expires_at };
         } catch {
-          return null;
+          throw new Error('No se pudo confirmar la autenticación con Laravel.');
         }
       }
     })
