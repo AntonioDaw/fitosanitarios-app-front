@@ -1,61 +1,38 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-'use server'
+'use server';
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
-import { productoSchema } from './productoSchema'
-import { fetchWithAuth } from '../laravel-auth';
+import { auth } from '@/auth';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { formFailure } from '../crud-responses';
+import { requestLaravelWithAuth } from '../laravel-auth';
+import { productoSchema } from './productoSchema';
 
+export type ProductoFormValues = {
+  nombre?: string; sustancia_activa?: string; presentacion?: string; uso?: string; precio?: string | number;
+};
+export type CreateProductoResponse = {
+  success: boolean; errors: Record<string, string[]>; message?: string; values?: ProductoFormValues;
+};
 
-export type CreateProductoResponse =
-  | {
-    success: boolean
-    errors: Record<string, string[]>
-    message?: string
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    values?: any
-
-  }
-
-export const createProducto = async (
-  formData: FormData
-): Promise<CreateProductoResponse> => {
-  const raw = {
-    nombre: formData.get('nombre'),
-    sustancia_activa: formData.get('sustancia_activa'),
-    presentacion: formData.get('presentacion') || undefined,
-    uso: formData.get('uso') || undefined,
-    precio: formData.get('precio'),
-    estado: formData.get('estado'),
-  }
-
-  const result = productoSchema.safeParse(raw)
-
-  if (!result.success) {
-    return {
-      success: false,
-      errors: result.error.flatten().fieldErrors,
-      values: raw,
-      message: 'Hay errores en el formulario',
-    }
-  }
-
+export async function createProducto(formData: FormData): Promise<CreateProductoResponse> {
+  const values = {
+    nombre: String(formData.get('nombre') ?? ''), sustancia_activa: String(formData.get('sustancia_activa') ?? ''),
+    presentacion: String(formData.get('presentacion') ?? ''), uso: String(formData.get('uso') ?? ''),
+    precio: String(formData.get('precio') ?? ''),
+  };
+  const parsed = productoSchema.safeParse(values);
+  if (!parsed.success) return { success: false, errors: parsed.error.flatten().fieldErrors, values, message: 'Revisa los campos indicados.' };
+  const session = await auth();
+  if (session?.user.role !== 'admin') return { success: false, errors: {}, values, message: 'Esta operación requiere permisos de administrador.' };
   try {
-    await fetchWithAuth(`/api/productos`, {
-      method: 'POST',
-      body: JSON.stringify(result.data),
-      
-    })
-  } catch (err) {
-    return {
-      success: false,
-      errors: {},
-      message: 'Error al guardar el producto',
+    const response = await requestLaravelWithAuth('/api/productos', { method: 'POST', body: JSON.stringify(parsed.data) });
+    if (!response.ok) {
+      const failure = await formFailure(response);
+      return { success: false, errors: failure.errors, values, message: failure.message };
     }
+  } catch {
+    return { success: false, errors: {}, values, message: 'No se pudo confirmar el alta. Comprueba la conexión e inténtalo de nuevo.' };
   }
-  console.log('aqui esta',result.data)
-  // Si todo sale bien, revalidar la ruta de productos y redirigir    
-  // Revalidar la ruta de productos y redirigir 
-  revalidatePath('/dashboard/productos')
-  redirect('/dashboard/productos')
+  revalidatePath('/dashboard/productos');
+  redirect('/dashboard/productos');
 }

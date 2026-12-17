@@ -16,13 +16,14 @@ export default function CultivosPage() {
     setPage,
     query,
     setQuery,
-    refetch
+    refetch,
+    error,
   } = usePaginateFetch<Cultivo>(fetchTableCultivo);
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-white-50">
       <div className="w-full">
-        <PaginatedTableCultivo
+        {error ? <p role="alert">No se pudo cargar el listado de cultivos. Comprueba la conexión y vuelve a intentarlo. <button type="button" onClick={refetch}>Reintentar</button></p> : <PaginatedTableCultivo
           data={data}
           page={page}
           totalPages={totalPages}
@@ -30,7 +31,7 @@ export default function CultivosPage() {
           query={query}
           setQuery={setQuery}
           onDelete={refetch}
-        />
+        />}
       </div>
     </div>
   );

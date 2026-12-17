@@ -6,14 +6,15 @@ import { updateCultivo } from '@/app/lib/cultivos/editarCultivo';
 import { bebas_Neue } from '@/app/ui/fonts';
 import { Breadcrumbs } from 'anjrot-components';
 import { notFound } from 'next/navigation';
+import { parseRouteId } from '@/app/lib/crud-responses';
 
 type PageProps = {
     params: Promise<{ id: string }>;
 };
 
 const EditCultivoPage = async ({ params }: PageProps) => {
-    const id = Number((await params).id);
-    if (!Number.isSafeInteger(id) || id < 1) notFound();
+    const id = parseRouteId((await params).id);
+    if (id === null) notFound();
 
     const cultivo = await fetchCultivo(id);
     if (!cultivo) notFound();

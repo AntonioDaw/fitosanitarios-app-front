@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 'use server';
 
 import { z } from 'zod';
 import { fetchTipos } from '@/app/lib/api';
-import { fetchWithAuth } from '../laravel-auth';
+import { requestLaravelWithAuth } from '../laravel-auth';
+import { formFailure, validId } from '../crud-responses';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { CreateFormState } from '@/app/components/cultivos/CreateCultivoForm';
@@ -14,11 +14,13 @@ export const updateCultivo = async (
   id: number,
   formData: FormData
 ): Promise<CreateFormState> => {
-  // Mover fetchTipos aquí para que se ejecute dentro de la función
-  const data = await fetchTipos();
-  const tipos = data;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const idsValidos = tipos.map((t: any) => t.id);
+  if (!validId(id)) return { errors: {}, message: 'Identificador de cultivo inválido.' };
+  let idsValidos: number[];
+  try {
+    idsValidos = (await fetchTipos()).map((tipo) => tipo.id);
+  } catch {
+    return { errors: {}, message: 'No se pudieron consultar los tipos de cultivo.' };
+  }
 
   // Definir el schema aquí, dentro de la función, para que idsValidos esté disponible
   const schema = z.object({
@@ -52,14 +54,18 @@ export const updateCultivo = async (
   };
 
   try {
-    await fetchWithAuth(`/api/cultivos/${id}`, {
+    const response = await requestLaravelWithAuth(`/api/cultivos/${id}`, {
       method: 'PUT', // PUT para actualización
       body: JSON.stringify(cultivoData),
     });
-  } catch (error) {
+    if (!response.ok) {
+      const failure = await formFailure(response);
+      return { errors: { nombre: failure.errors.nombre, tipo: failure.errors.tipo_id }, message: failure.message };
+    }
+  } catch {
     return {
       errors: {},
-      message: 'Error en la base de datos: Fallo al actualizar cultivo',
+      message: 'No se pudo confirmar la edición de cultivo. Comprueba la conexión.',
     };
   }
 

@@ -72,7 +72,7 @@ export default function DeskTable({
                 {!selected.esta_plantado && (
                   <Link
                     className="bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-2 px-5 rounded transition"
-                    href={`cultivos/${selected.id}/edit`}
+                    href={`/dashboard/cultivos/${selected.id}/edit`}
                   >
                     <FaEdit className="w-5 h-5" />
                   </Link>

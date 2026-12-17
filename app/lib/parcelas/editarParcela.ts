@@ -1,88 +1,38 @@
-'use server'
+'use server';
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
-import { parcelaUpdateSchema } from './parcelaUpdateSchema'
-import { auth } from '@/auth'
-import { requestLaravelWithAuth, laravelErrorMessage } from '../laravel-auth';
+import { auth } from '@/auth';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { formFailure, validId } from '../crud-responses';
+import { requestLaravelWithAuth } from '../laravel-auth';
+import { parcelaUpdateSchema } from './parcelaUpdateSchema';
+import type { CreateParcelaResponse } from './crearParcela';
 
+export type UpdateParcelaResponse = CreateParcelaResponse;
 
+export async function updateParcela(formData: FormData, id: number): Promise<UpdateParcelaResponse> {
+  const values = {
+    nombre: String(formData.get('nombre') ?? ''), numero_parcela: String(formData.get('numero_parcela') ?? ''),
+    area: String(formData.get('area') ?? ''),
+  };
+  if (!validId(id)) return { success: false, errors: {}, values, message: 'Identificador de parcela inválido.' };
+  const parsed = parcelaUpdateSchema.safeParse({ ...values, area: Number(values.area) });
+  if (!parsed.success) return { success: false, errors: parsed.error.flatten().fieldErrors, values, message: 'Revisa los campos indicados.' };
 
-
-
-export type UpdateParcelaResponse =
-    | {
-        success: boolean
-        errors: Record<string, string[]>
-        message?: string
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        values?: any
+  const session = await auth();
+  if (session?.user.role !== 'admin') return { success: false, errors: {}, values, message: 'Esta operación requiere permisos de administrador.' };
+  try {
+    const response = await requestLaravelWithAuth(`/api/parcelas/${id}`, {
+      method: 'PUT', body: JSON.stringify(parsed.data),
+    });
+    if (!response.ok) {
+      const failure = await formFailure(response);
+      return { success: false, errors: failure.errors, values, message: failure.message };
     }
-
-export const updateParcela = async (
-    formData: FormData,
-    id: number
-): Promise<UpdateParcelaResponse> => {
-
-    const raw = {
-        nombre: formData.get('nombre'),
-        numero_parcela: formData.get('numero_parcela'),
-        area: Number(formData.get('area')),
-    }
-
-
-    const result = parcelaUpdateSchema.safeParse(raw)
-
-
-
-    if (!result.success) {
-        console.error('Errores de validación:', result.error.flatten().fieldErrors);
-        return {
-            success: false,
-            errors: result.error.flatten().fieldErrors,
-            values: raw,
-            message: 'Hay errores en el formulario para editar la parcela.',
-        }
-    }
-
-
-    try {
-        const session = await auth();
-
-        if (!session) {
-            return {
-                success: false,
-                errors: { error: ["Unauthorized"] },
-                message: "No autorizado para editar la parcela.",
-            };
-        }
-
-        const res = await requestLaravelWithAuth(`/api/parcelas/${id}`, {
-            method: 'PUT',
-            body: JSON.stringify(result.data),
-        })
-
-
-        if (!res.ok) {
-            const errorMessage = await laravelErrorMessage(res);
-            console.error('Error al editar la parcela en la API:', res.status);
-            return {
-                success: false,
-                errors: { error: [errorMessage] },
-                values: raw,
-                message: `Error al editar la parcela: ${errorMessage}`,
-            };
-        }
-
-    } catch (err) {
-        console.error('Error de red o desconocido al guardar la parcela:', err);
-        return {
-            success: false,
-            errors: {},
-            message: 'Error al conectar con el servidor o un error inesperado al guardar la parcela.',
-        }
-    }
-
-    revalidatePath(`/dashboard/parcelas/${id}/mostrar`)
-    redirect(`/dashboard/parcelas/${id}/mostrar`)
+  } catch {
+    return { success: false, errors: {}, values, message: 'No se pudo confirmar la edición. Comprueba la conexión e inténtalo de nuevo.' };
+  }
+  revalidatePath(`/dashboard/parcelas/${id}/mostrar`);
+  revalidatePath('/dashboard/parcelas');
+  redirect(`/dashboard/parcelas/${id}/mostrar`);
 }

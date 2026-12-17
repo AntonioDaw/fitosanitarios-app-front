@@ -6,6 +6,7 @@ type ConfirmModalProps = {
   message: string;
   onConfirm: () => void;
   onCancel: () => void;
+  pending?: boolean;
 };
 
 export default function ConfirmModal({
@@ -14,6 +15,7 @@ export default function ConfirmModal({
   message,
   onConfirm,
   onCancel,
+  pending = false,
 }: ConfirmModalProps) {
   if (!visible) return null;
 
@@ -25,12 +27,14 @@ export default function ConfirmModal({
         <div className="flex justify-end gap-3">
           <button
             onClick={onCancel}
+            disabled={pending}
             className="px-4 py-2 rounded bg-gray-400 hover:bg-gray-600 transition"
           >
             Cancelar
           </button>
           <button
             onClick={onConfirm}
+            disabled={pending}
             className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 transition"
           >
             Confirmar

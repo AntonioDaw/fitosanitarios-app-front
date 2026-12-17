@@ -10,38 +10,35 @@ type DeleteButtonProps = {
   id: number;
   onDeleted?: () => void;
   className?: string;
-  tipo?: string;
+  tipo: 'Cultivo' | 'Producto' | 'Parcela' | 'Sector' | 'Usuario';
 };
 
 export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteButtonProps) {
   const [showModal, setShowModal] = useState(false);
+  const [pending, setPending] = useState(false);
 
   const handleSubmit = async () => {
-    let error: string | null = null;
-
-    if (tipo === 'Cultivo') {
-      await deleteCultivo(id);
+    if (pending) return;
+    setPending(true);
+    const actions = {
+      Cultivo: deleteCultivo, Producto: deleteProducto, Parcela: deleteParcela,
+      Sector: deleteSector, Usuario: deleteUsuario,
+    };
+    let deleted = false;
+    try {
+      const result = await actions[tipo](id);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      deleted = true;
+    } catch {
+      toast.error('No se pudo confirmar la baja. Comprueba la conexión e inténtalo de nuevo.');
+    } finally {
+      setPending(false);
+      setShowModal(false);
     }
-    if (tipo === 'Producto') {
-      error = await deleteProducto(id);
-    }
-    if (tipo === 'Parcela') {
-      await deleteParcela(id);
-    }
-    if (tipo === 'Sector') {
-      error = await deleteSector(id);
-    }
-    if (tipo === 'Usuario') {
-      error = await deleteUsuario(id);
-    }
-
-    setShowModal(false);
-    if (error) {
-      toast.error(error);
-      return;
-    }
-
-    onDeleted?.();
+    if (deleted) onDeleted?.();
   };
 
   const closeModal = () => {
@@ -64,6 +61,7 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
         message={`¿Estás seguro de que deseas eliminar el registro`}
         onConfirm={handleSubmit}
         onCancel={closeModal}
+        pending={pending}
       />
     </>
   );

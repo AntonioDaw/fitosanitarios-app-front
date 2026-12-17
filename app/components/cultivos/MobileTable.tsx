@@ -80,7 +80,7 @@ export default function MobileTable({
                 {!item.esta_plantado && (
                 <Link
                   className="bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-1 px-4 rounded transition"
-                  href={`dashboard/cultivos/${item.id}/edit`}
+                  href={`/dashboard/cultivos/${item.id}/edit`}
                 >
                   <FaEdit className="w-5 h-5" />
                 </Link>

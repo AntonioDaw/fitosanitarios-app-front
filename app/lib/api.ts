@@ -1,199 +1,102 @@
-'use server'
-import { auth } from "@/auth";
-import { Tipo, Sector, Cultivo, Parcela, User} from "../types";
-import { fetchWithAuth, laravelErrorMessage, requestLaravelWithAuth } from './laravel-auth';
+'use server';
 
-// ─── TIPOS ──────────────────────────────────────────────
+import { z } from 'zod';
+import { auth } from '@/auth';
+import { confirmDelete, readBody, readData, responseError, userDeletePermission, validId, type DeleteResult } from './crud-responses';
+import { cultivoResource, pageResource, parcelaResource, sectorResource, tipoResource, userResource } from './legacy-contracts';
+import { requestLaravelWithAuth } from './laravel-auth';
 
-export const fetchTipos = async (): Promise<Tipo[]> => {
-  try {
-    const response = await fetchWithAuth(`/api/tipos`);
-    const result = await response.json();
-    return result.data as Tipo[];
-  } catch (error) {
-    console.error('Error al obtener los tipos:', error);
-    return [];
-  }
-};
-
-export const fetchTableData = async (tipoId: number): Promise<Sector[]> => {
-  try {
-    const response = await fetchWithAuth(`/api/sectores/cultivos/${tipoId}`);
-    const result = await response.json();
-    return result.data as Sector[];
-  } catch (error) {
-    console.error('Error al obtener sectores:', error);
-    return [];
-  }
-};
-
-
-export const fetchTableCultivo = async (query?: string, currentPage?: number) => {
-  try {
-    let url = `/api/cultivos`;
-    const params = new URLSearchParams();
-    if (query) params.append('search', query);
-    if (currentPage) params.append('page', currentPage.toString());
-    if (params.toString()) url += `?${params.toString()}`;
-
-    const response = await fetchWithAuth(url);
-    const result = await response.json();
-    return result;
-  } catch (error) {
-    console.error('Error al obtener los cultivos:', error);
-    return [];
-  }
-};
-
-export const fetchCultivo = async (id: number): Promise<Cultivo | null> => {
-  const response = await requestLaravelWithAuth(`/api/cultivos/${id}`);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(await laravelErrorMessage(response));
-
-  const result = await response.json();
-  return result.data as Cultivo;
-};
-
-export const deleteCultivo = async (id: number) => {
-  try {
-    await fetchWithAuth(`/api/cultivos/${id}`, { method: 'DELETE' });
-  } catch (error) {
-    console.error('Error al borrar el cultivo:', error);
-  }
-};
-
-export const deleteProducto = async (id: number) => {
-  try {
-    await fetchWithAuth(`/api/productos/${id}`, { method: 'DELETE' });
-    return null;
-  } catch (error) {
-    console.error('Error al borrar el producto:', error);
-    return 'No se pudo eliminar el producto. Comprueba si tiene referencias en el inventario.';
-  }
-};
-
-export const deleteParcela = async (id: number) => {
-  try {
-    await fetchWithAuth(`/api/parcelas/${id}`, { method: 'DELETE' });
-  } catch (error) {
-    console.error('Error al borrar la parcela:', error);
-  }
-};
-
-export const deleteSector = async (id: number): Promise<string | null> => {
-  try {
-    await fetchWithAuth(`/api/sectores/${id}`, { method: 'DELETE' });
-    return null;
-  } catch (error) {
-    console.error('Error al borrar el sector:', error);
-    return 'No se pudo eliminar el sector.';
-  }
-};
-
-export const deleteUsuario = async (id: number): Promise<string | null> => {
-  try {
-    const session = await auth();
-    if (session?.user?.role !== 'admin') {
-      return 'No tienes permiso para eliminar usuarios.';
-    }
-    if (Number(session.user.id) === id) {
-      return 'No puedes eliminar tu propio usuario.';
-    }
-
-    await fetchWithAuth(`/api/usuarios/${id}`, { method: 'DELETE' });
-    return null;
-  } catch (error) {
-    console.error('Error al borrar usuario:', error);
-    return 'No se pudo eliminar el usuario.';
-  }
-};
-
-
-export const plantarCultivo = async (cultivoId: number, sectorId: number) => {
-  try {
-    const response = await fetchWithAuth(`/api/cultivos/plantar/${cultivoId}`, {
-      method: 'POST',
-      body: JSON.stringify({ sector_id: sectorId }),
-    });
-    return await response.json();
-  } catch (error) {
-    console.error('Error al plantar cultivo:', error);
-    throw error;
-  }
-
+export async function fetchTipos() {
+  return readData(await requestLaravelWithAuth('/api/tipos'), z.array(tipoResource));
 }
 
-export const fetchCultivosTipos = async (tipoId: number) => {
+export async function fetchTableData(tipoId: number) {
+  return readData(await requestLaravelWithAuth(`/api/sectores/cultivos/${tipoId}`), z.array(sectorResource));
+}
+
+export async function fetchTableCultivo(query?: string, currentPage?: number) {
+  const params = new URLSearchParams();
+  if (query) params.set('search', query.slice(0, 255));
+  if (currentPage) params.set('page', String(currentPage));
+  return readBody(await requestLaravelWithAuth(`/api/cultivos${params.size ? `?${params}` : ''}`), pageResource(cultivoResource));
+}
+
+export async function fetchCultivo(id: number) {
+  if (!validId(id)) return null;
+  const response = await requestLaravelWithAuth(`/api/cultivos/${id}`);
+  if (response.status === 404) return null;
+  return readData(response, cultivoResource);
+}
+
+async function deleteResource(path: string, id: number): Promise<DeleteResult> {
+  if (!validId(id)) return { ok: false, message: 'Identificador inválido.' };
+  return confirmDelete(() => requestLaravelWithAuth(`/api/${path}/${id}`, { method: 'DELETE' }));
+}
+
+export async function deleteCultivo(id: number): Promise<DeleteResult> {
+  return deleteResource('cultivos', id);
+}
+
+export async function deleteProducto(id: number): Promise<DeleteResult> {
+  return deleteResource('productos', id);
+}
+
+export async function deleteParcela(id: number): Promise<DeleteResult> {
+  return deleteResource('parcelas', id);
+}
+
+export async function deleteSector(id: number): Promise<DeleteResult> {
+  return deleteResource('sectores', id);
+}
+
+export async function deleteUsuario(id: number): Promise<DeleteResult> {
   try {
-    const response = await fetchWithAuth(`/api/tipos/${tipoId}/cultivos`);
-    const result = await response.json();
-    return result.data as Cultivo[];
-  } catch (error) {
-    console.error('Error al obtener los cultivos por tipo:', error);
-    return [];
+    const session = await auth();
+    const permission = userDeletePermission(session?.user?.role, session?.user?.id, id);
+    if (!permission.ok) return permission;
+    return deleteResource('usuarios', id);
+  } catch {
+    return { ok: false, message: 'No se pudo confirmar la baja. Comprueba la conexión e inténtalo de nuevo.' };
   }
-};
+}
 
-export const fetchSectoresVacios = async () => {
-  try {
-    const response = await fetchWithAuth(`/api/sectores/vacios`);
-    const result = await response.json();
-    return result.data as Sector[];
-  } catch (error) {
-    console.error('Error al obtener sectores vacíos:', error);
-    return [];
-  }
-};
+export async function plantarCultivo(cultivoId: number, sectorId: number) {
+  const response = await requestLaravelWithAuth(`/api/cultivos/plantar/${cultivoId}`, {
+    method: 'POST', body: JSON.stringify({ sector_id: sectorId }),
+  });
+  if (!response.ok) throw await responseError(response);
+  return readBody(response, z.object({ message: z.string() }));
+}
 
-export const fetchParcela = async (Id: number): Promise<Parcela> => {
-  try {
-    const response = await fetchWithAuth(`/api/parcelas/${Id}`);
-    const result = await response.json();
-    return result.data as Parcela;
-  } catch (error) {
-    console.error('Error al obtener parcela:', error);
-    return {} as Parcela;
-  }
-};
+export async function fetchCultivosTipos(tipoId: number) {
+  return readData(await requestLaravelWithAuth(`/api/tipos/${tipoId}/cultivos`), z.array(cultivoResource));
+}
 
-export const fetchParcelas = async () => {
-  try {
-    const response = await fetchWithAuth(`/api/parcelas`);
-    const result = await response.json();
-    return result.data;
-  } catch (error) {
-    console.error('Error al obtener parcelas:', error);
-    return [];
-  }
-};
+export async function fetchSectoresVacios() {
+  return readData(await requestLaravelWithAuth('/api/sectores/vacios'), z.array(sectorResource));
+}
 
-export const fetchTableUsers = async (query?: string, currentPage?: number) => {
-  try {
-    let url = `/api/usuarios`;
-    const params = new URLSearchParams();
+export async function fetchParcela(id: number) {
+  if (!validId(id)) return null;
+  const response = await requestLaravelWithAuth(`/api/parcelas/${id}`);
+  if (response.status === 404) return null;
+  return readData(response, parcelaResource);
+}
 
-    if (query) params.append('search', query);
-    if (currentPage) params.append('page', currentPage.toString());
+export async function fetchParcelas() {
+  return readData(await requestLaravelWithAuth('/api/parcelas'), z.array(parcelaResource));
+}
 
-    if (params.toString()) {
-      url += `?${params.toString()}`;
-    }
-    const response = await fetchWithAuth(url);
-    const result = await response.json();
-    return result;
-  } catch (error) {
-    console.error('Error al obtener usuarios:', error);
-    return [];
-  }
-};
+export async function fetchTableUsers(query?: string, currentPage?: number) {
+  const params = new URLSearchParams();
+  if (query) params.set('search', query.slice(0, 255));
+  if (currentPage) params.set('page', String(currentPage));
+  return readBody(await requestLaravelWithAuth(`/api/usuarios${params.size ? `?${params}` : ''}`), pageResource(userResource));
+}
 
-export const fetchUsuario = async (Id: number): Promise<User> => {
-  try {
-    const response = await fetchWithAuth(`/api/usuarios/${Id}`);
-    const result = await response.json();
-    return result.data as User;
-  } catch (error) {
-    console.error('Error al obtener parcela:', error);
-    return {} as User;
-  }
-};
+export async function fetchUsuario(id: number) {
+  if (!validId(id)) return null;
+  const response = await requestLaravelWithAuth(`/api/usuarios/${id}`);
+  if (response.status === 404) return null;
+  return readData(response, userResource);
+}

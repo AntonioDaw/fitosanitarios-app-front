@@ -1,12 +1,11 @@
 'use client';
 
 import { useActionState } from 'react';
-import { CreateParcelaResponse } from '@/app/lib/parcelas/crearParcela';
+import type { CreateParcelaResponse, ParcelaFormValues } from '@/app/lib/parcelas/crearParcela';
 
 interface ParcelaFormProps {
     action: (formData: FormData) => Promise<CreateParcelaResponse>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    initialData?: Partial<Record<string, any>>;
+    initialData?: ParcelaFormValues;
 }
 
 const initialState: CreateParcelaResponse = {

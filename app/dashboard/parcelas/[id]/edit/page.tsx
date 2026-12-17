@@ -3,14 +3,18 @@ import { fetchParcela} from '@/app/lib/api';
 import { updateParcela, UpdateParcelaResponse } from '@/app/lib/parcelas/editarParcela';
 import { bebas_Neue } from '@/app/ui/fonts';
 import { Breadcrumbs } from 'anjrot-components';
+import { notFound } from 'next/navigation';
+import { parseRouteId } from '@/app/lib/crud-responses';
 
 type PageProps = {
     params: Promise<{ id: string }>;
 };
 const EditProductoPage = async ({ params }: PageProps) => {
-    const id = Number((await params).id);
+    const id = parseRouteId((await params).id);
+    if (id === null) notFound();
 
     const parcela = await fetchParcela(id);
+    if (!parcela) notFound();
 
     const breadCrumbs = [
       { label: "Parcelas", href: "/dashboard/parcelas" },

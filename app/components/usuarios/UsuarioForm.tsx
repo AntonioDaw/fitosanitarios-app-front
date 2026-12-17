@@ -1,12 +1,12 @@
 'use client'
 
 import { useActionState } from 'react'
-import { CreateUsuarioResponse } from '@/app/lib/usuarios/crearUsuario'
+import type { CreateUsuarioResponse, UsuarioFormValues } from '@/app/lib/usuarios/crearUsuario'
+import { rolParaFormulario } from '@/app/lib/usuarios/UsuarioSchema'
 
 interface UsuarioFormProps {
   action: (formData: FormData) => Promise<CreateUsuarioResponse>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  initialData?: Partial<Record<string, any>>
+  initialData?: UsuarioFormValues
 }
 
 const initialState: CreateUsuarioResponse = {
@@ -19,7 +19,7 @@ const initialState: CreateUsuarioResponse = {
 export default function UsuarioForm({ action, initialData = {} }: UsuarioFormProps) {
   const initialStateWithValues = {
     ...initialState,
-    values: initialData,
+    values: { ...initialData, role: rolParaFormulario(initialData.role ?? '') },
   }
 
   const wrappedAction = async (_state: CreateUsuarioResponse, formData: FormData) => {
@@ -42,7 +42,7 @@ export default function UsuarioForm({ action, initialData = {} }: UsuarioFormPro
           defaultValue={state.values?.name || ''}
           className="w-full border rounded p-2"
         />
-        {!state.success && state.errors?.nombre && (
+        {!state.success && state.errors?.name && (
           <p className="text-sm text-red-500">{state.errors.name[0]}</p>
         )}
       </div>

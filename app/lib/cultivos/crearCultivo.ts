@@ -2,7 +2,8 @@
 
 import { z } from 'zod';
 import { fetchTipos } from '@/app/lib/api';
-import { fetchWithAuth } from '../laravel-auth';
+import { requestLaravelWithAuth } from '../laravel-auth';
+import { formFailure } from '../crud-responses';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { CreateFormState } from '../../components/cultivos/CreateCultivoForm';
@@ -12,10 +13,12 @@ const soloLetrasRegex = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ\s]+$/;
 export const createCultivo = async (
   formData: FormData
 ): Promise<CreateFormState> => {
-  // Mover la obtención de tipos dentro de la función
-  const tipos = await fetchTipos();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const idsValidos = tipos.map((t: any) => t.id);
+  let idsValidos: number[];
+  try {
+    idsValidos = (await fetchTipos()).map((tipo) => tipo.id);
+  } catch {
+    return { errors: {}, message: 'No se pudieron consultar los tipos de cultivo.' };
+  }
 
   const schema = z.object({
     nombre: z
@@ -48,15 +51,18 @@ export const createCultivo = async (
   };
 
   try {
-    await fetchWithAuth(`/api/cultivos`, {
+    const response = await requestLaravelWithAuth(`/api/cultivos`, {
       method: 'POST',
       body: JSON.stringify(cultivoData),
     });
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  } catch (error) {
+    if (!response.ok) {
+      const failure = await formFailure(response);
+      return { errors: { nombre: failure.errors.nombre, tipo: failure.errors.tipo_id }, message: failure.message };
+    }
+  } catch {
     return {
       errors: {},
-      message: `Error en la base de datos: Fallo al crear cultivo`,
+      message: 'No se pudo confirmar el alta de cultivo. Comprueba la conexión.',
     };
   }
 

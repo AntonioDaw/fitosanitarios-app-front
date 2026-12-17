@@ -6,20 +6,11 @@ import React from 'react';
 
 
 import UsuarioForm from './UsuarioForm';
-
-
-
-interface ParcelaFormResponse {
-  success: boolean;
-  message: string;
-  errors: Record<string, string[]>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  values: Record<string, any>;
-}
+import type { CreateUsuarioResponse, UsuarioFormValues } from '@/app/lib/usuarios/crearUsuario';
 
 interface FormWrapperProps {
-  initialValues?: ParcelaFormResponse['values'];
-  action: (formData: FormData) => Promise<ParcelaFormResponse>;
+  initialValues?: UsuarioFormValues;
+  action: (formData: FormData) => Promise<CreateUsuarioResponse>;
 }
 
 

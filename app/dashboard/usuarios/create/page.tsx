@@ -1,7 +1,7 @@
 
 
 import { FormWrapper } from "@/app/components/usuarios/FormWrapper";
-import { createUsuario} from "@/app/lib/usuarios/crearUsuario";
+import { createUsuario, type CreateUsuarioResponse } from "@/app/lib/usuarios/crearUsuario";
 import { bebas_Neue } from "@/app/ui/fonts";
 import { Breadcrumbs } from "anjrot-components";
 
@@ -13,8 +13,7 @@ const AñadirUsuario = async () => {
         { label: "Usarios", href: "/dashboard/usuarios" },
         { label: "Crear Usuario", href: `/dashboard/usuarios/Crear`, active: true }
     ];
-     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-     const action = async (formData: FormData): Promise<any> => {
+     const action = async (formData: FormData): Promise<CreateUsuarioResponse> => {
                 'use server';
                 return createUsuario(formData);
             };

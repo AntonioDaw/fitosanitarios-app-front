@@ -1,25 +1,12 @@
-'use server'
-import { fetchWithAuth } from "../laravel-auth";
+'use server';
 
-export const fetchTableParcela = async (query?: string, currentPage?: number) => {
-  try {
-    let url = `/api/parcelas`;
-    const params = new URLSearchParams();
+import { readBody } from '../crud-responses';
+import { pageResource, parcelaResource } from '../legacy-contracts';
+import { requestLaravelWithAuth } from '../laravel-auth';
 
-    if (query) params.append('search', query);
-    if (currentPage) params.append('page', currentPage.toString());
-
-    if (params.toString()) {
-      url += `?${params.toString()}`;
-    }
-    const response = await fetchWithAuth(url);
-    const result = await response.json();
-    return result;
-  } catch (error) {
-    console.error('Error al obtener las parcelas:', error);
-    return [];
-  }
-};
-
-
-
+export async function fetchTableParcela(query?: string, currentPage?: number) {
+  const params = new URLSearchParams();
+  if (query) params.set('search', query.slice(0, 255));
+  if (currentPage) params.set('page', String(currentPage));
+  return readBody(await requestLaravelWithAuth(`/api/parcelas${params.size ? `?${params}` : ''}`), pageResource(parcelaResource));
+}

@@ -1,12 +1,11 @@
 'use client';
 
 import { useActionState } from 'react';
-import { CreateProductoResponse } from '@/app/lib/productos/crearProducto';
+import type { CreateProductoResponse, ProductoFormValues } from '@/app/lib/productos/crearProducto';
 
 interface ProductoFormProps {
   action: (formData: FormData) => Promise<CreateProductoResponse>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  initialData?: Partial<Record<string, any>>; 
+  initialData?: ProductoFormValues;
 }
 
 const initialState: CreateProductoResponse = {

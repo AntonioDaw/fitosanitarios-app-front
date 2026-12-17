@@ -9,7 +9,7 @@ import { Parcela } from '@/app/types';
 
 interface ParcelaShowProps {
     parcela: Parcela;
-    onDelete: (id: number) => void;
+    onDelete: () => void;
 }
 
 // Función auxiliar para obtener el texto y estilo del badge de "plantado"
@@ -40,13 +40,13 @@ export default function ParcelaShow({ parcela, onDelete }: ParcelaShowProps) {
                         {/* Botón Actualizar */}
                         <Link
                             className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-2 px-4 rounded-lg shadow-md transition transform hover:scale-105"
-                            href={`edit`}
+                            href={`/dashboard/parcelas/${parcela.id}/edit`}
                         >
                             <FaEdit className="w-5 h-5" />
                         </Link>
 
                         {/* Botón Eliminar */}
-                        <DeleteButton id={Number(parcela.id)} onDeleted={() => onDelete(Number(parcela.id))}
+                        <DeleteButton id={parcela.id} tipo="Parcela" onDeleted={onDelete}
                             className="flex items-center gap-1 bg-red-600 text-white px-5 py-2 rounded hover:bg-red-700 transition hover:cursor-pointer" />
                     </div>
                 </div>

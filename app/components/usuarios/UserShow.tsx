@@ -49,7 +49,7 @@ export default function UserShow({ user, onDeleted }: UserShowProps) {
 
                 <div className="bg-slate-50 px-6 py-4 flex justify-end gap-4">
                     <Link
-                        href="edit"
+                        href={`/dashboard/usuarios/${user.id}/edit`}
                         className="flex items-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded-lg shadow transition-transform hover:scale-105"
                     >
                         <FaEdit className="w-4 h-4" />

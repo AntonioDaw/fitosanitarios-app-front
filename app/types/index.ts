@@ -1,9 +1,14 @@
 export interface Parcela {
-  id: number | string;
+  id: number;
   numero_parcela: string | number;
   nombre: string;
+  area?: string | number;
   n_sectores: number;
-  sectors: Sector[];
+  sectors: {
+    id: number;
+    numero_sector: string | number;
+    esta_plantado: boolean;
+  }[];
 }
 
 export interface Sector {
@@ -33,5 +38,6 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: string;
+  role: 'Administrador' | 'Trabajador' | 'admin' | 'user';
+  activo?: boolean;
 }

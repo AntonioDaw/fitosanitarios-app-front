@@ -11,12 +11,11 @@ export const parcelaUpdateSchema = z.object({
 
     numero_parcela: z.string()
         .nonempty('El número de parcela es obligatorio.')
-        .max(50, 'El número de parcela es demasiado largo (máximo 50 caracteres).')
-        .regex(/^[0-9a-zA-Z\s.-]+$/, 'El número de parcela solo puede contener letras, números, espacios, puntos o guiones.'),
+        .regex(/^[1-9]\d{0,2}$/, 'El número de parcela debe ser un entero entre 1 y 999.'),
 
     area: z.number({
         invalid_type_error: 'El área debe ser numérica.',
         required_error: 'El área es obligatoria.',
     })
-        .min(0, 'El área no puede ser negativa.'),
+        .gt(0, 'El área debe ser mayor que cero.'),
 });

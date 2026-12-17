@@ -1,78 +1,42 @@
-'use server'
+'use server';
 
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { auth } from '@/auth';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { formFailure, validId } from '../crud-responses';
+import { requestLaravelWithAuth } from '../laravel-auth';
+import { usuarioUpdateSchema } from './UsuarioSchema';
+import type { CreateUsuarioResponse } from './crearUsuario';
 
-import { auth } from '@/auth'
-import { requestLaravelWithAuth, laravelErrorMessage } from '../laravel-auth';
-import { usuarioSchema } from './UsuarioSchema'
+export type UpdateUsuarioResponse = CreateUsuarioResponse;
 
-export type UpdateUsuarioResponse =
-  | {
-      success: boolean
-      errors: Record<string, string[]>
-      message?: string
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      values?: any
-    }
+export async function updateUsuario(formData: FormData, id: number): Promise<UpdateUsuarioResponse> {
+  const raw = { name: formData.get('name'), email: formData.get('email'), role: formData.get('role') };
+  const values = {
+    name: typeof raw.name === 'string' ? raw.name : '',
+    email: typeof raw.email === 'string' ? raw.email : '',
+    role: typeof raw.role === 'string' ? raw.role : '',
+  };
+  if (!validId(id)) return { success: false, errors: {}, values, message: 'Identificador de usuario inválido.' };
+  const parsed = usuarioUpdateSchema.safeParse(raw);
+  if (!parsed.success) return { success: false, errors: parsed.error.flatten().fieldErrors, values, message: 'Revisa los campos indicados.' };
 
-export const updateUsuario = async (
-  formData: FormData,
-  id: number
-): Promise<UpdateUsuarioResponse> => {
-  const raw = {
-    name: formData.get('name'),
-    email: formData.get('email'),
-    role: formData.get('role'),
+  const session = await auth();
+  if (session?.user.role !== 'admin') {
+    return { success: false, errors: {}, values, message: 'Esta operación requiere permisos de administrador.' };
   }
-
-  const result = usuarioSchema.safeParse(raw)
-
-  if (!result.success) {
-    console.error('Errores de validación:', result.error.flatten().fieldErrors)
-    return {
-      success: false,
-      errors: result.error.flatten().fieldErrors,
-      values: raw,
-      message: 'Hay errores en el formulario para editar el usuario.',
-    }
-  }
-
   try {
-    const session = await auth()
-
-    if (!session) {
-      return {
-        success: false,
-        errors: { error: ['Unauthorized'] },
-        message: 'No autorizado para editar el usuario.',
-      }
+    const response = await requestLaravelWithAuth(`/api/usuarios/${id}`, {
+      method: 'PUT', body: JSON.stringify(parsed.data),
+    });
+    if (!response.ok) {
+      const failure = await formFailure(response);
+      return { success: false, errors: failure.errors, values, message: failure.message };
     }
-
-    const res = await requestLaravelWithAuth(`/api/usuarios/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(result.data),
-    })
-
-    if (!res.ok) {
-      const errorMessage = await laravelErrorMessage(res);
-      console.error('Error al editar el usuario en la API:', res.status)
-      return {
-        success: false,
-        errors: { error: [errorMessage] },
-        values: raw,
-        message: `Error al editar el usuario: ${errorMessage}`,
-      }
-    }
-  } catch (err) {
-    console.error('Error de red o desconocido al guardar el usuario:', err)
-    return {
-      success: false,
-      errors: {},
-      message: 'Error al conectar con el servidor o un error inesperado al guardar el usuario.',
-    }
+  } catch {
+    return { success: false, errors: {}, values, message: 'No se pudo confirmar la edición. Comprueba la conexión e inténtalo de nuevo.' };
   }
-
-  revalidatePath(`/dashboard/usuarios/${id}/mostrar`)
-  redirect(`/dashboard/usuarios/${id}/mostrar`)
+  revalidatePath(`/dashboard/usuarios/${id}/mostrar`);
+  revalidatePath('/dashboard/usuarios');
+  redirect(`/dashboard/usuarios/${id}/mostrar`);
 }
