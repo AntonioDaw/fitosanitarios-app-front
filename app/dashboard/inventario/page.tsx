@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { FiltrosConsulta, PaginacionConsulta, TablaConsulta, enlaceConsulta, panelConsulta, parametrosConsulta, type Consulta } from '@/app/components/inventario/ConsultasV2';
 import { inventarioApi, leerInventario, usuarioInventario } from '@/app/lib/inventario/v2-api';
 import { estadosStock, type Pagina, type StockProducto } from '@/app/lib/inventario/v2-types';
+import { paginaV2, stockProductoV2 } from '@/app/lib/v2-response-contracts';
 
 export default async function InventarioPage({ searchParams }: { searchParams: Promise<Consulta> }) {
   const admin = (await usuarioInventario()).role === 'admin';
@@ -11,7 +12,7 @@ export default async function InventarioPage({ searchParams }: { searchParams: P
   ];
   const filtros = Object.entries(estadosStock);
   const params = parametrosConsulta(await searchParams, orden, filtros);
-  const pagina = await leerInventario<Pagina<StockProducto>>(inventarioApi, params);
+  const pagina = await leerInventario<Pagina<StockProducto>>(inventarioApi, params, paginaV2(stockProductoV2));
   return <main className={panelConsulta}>
     <h1 className="text-2xl font-bold">Inventario</h1>
     {admin && <Link className={enlaceConsulta} href="/dashboard/inventario/incidencias">Incidencias de inventario</Link>}

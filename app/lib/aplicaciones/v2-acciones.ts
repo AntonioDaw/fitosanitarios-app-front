@@ -6,17 +6,10 @@ import { auth } from '@/auth';
 import { requestLaravelWithAuth } from '../laravel-auth';
 import { altaTratamiento, anular, aplicacion, aprobar, descripcion, editarReceta, huella, observacion, previsualizacionManual, vigenciaAplicacion } from './v2-esquemas';
 import type { AplicacionV2, Elegibilidad, LoteRevision, Previsualizacion, PropuestaFIFO, PropuestaManual, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
-import type { Lote, Pagina, ProductoCatalogo } from '../inventario/v2-types';
+import type { Pagina, ProductoCatalogo } from '../inventario/v2-types';
+import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, paginaV2, propuestaManualV2, propuestaV2, saldoV2 } from '../v2-response-contracts';
 
 const base = '/api/v2';
-const erroresLaravel = z.object({
-  code: z.string().optional(), errors: z.record(z.array(z.string())).optional(),
-  versiones_validas: z.array(z.object({ id: z.number(), numero: z.number(), vigente_desde: z.string() })).optional(),
-  faltantes: z.array(z.object({
-    consumo_id: z.number(), parcela_id: z.number(), producto_id: z.number(), lote_id: z.number().nullable(),
-    requerida: z.string(), utilizable: z.string(), faltante: z.string(),
-  })).optional(),
-});
 const mensajes: Record<string, string> = {
   RECETA_AMBIGUA: 'Indica la hora de realización o elige una de las recetas válidas.',
   PREVISUALIZACION_DESACTUALIZADA: 'La receta, la selección o el territorio cambiaron. Revisa otra previsualización.',
@@ -27,19 +20,24 @@ const mensajes: Record<string, string> = {
   ESTADO_APLICACION_INCOMPATIBLE: 'La aplicación ya cambió de estado. Comprueba el detalle actualizado.',
 };
 
-async function ejecutar<T>(ruta: string, init?: RequestInit, admin = false, paginado = false): Promise<Respuesta<T>> {
+async function ejecutar<T>(ruta: string, init?: RequestInit, admin = false, paginado = false, esquema?: z.ZodType<T>): Promise<Respuesta<T>> {
   const sesion = await auth();
   if (!sesion) return { ok: false, estado: 401, mensaje: 'Vuelve a iniciar sesión para continuar.' };
   if (admin && sesion.user.role !== 'admin') return { ok: false, estado: 403, mensaje: 'Esta operación requiere permisos de administrador.' };
   try {
     const response = await requestLaravelWithAuth(ruta, init);
     if (response.ok) {
-      const json = await response.json();
-      return { ok: true, mensaje: 'Operación confirmada.', datos: (paginado ? json : json.data) as T };
+      const json: unknown = await response.json();
+      const datos = esquema
+        ? (paginado ? esquema.safeParse(json) : esquema.safeParse(leerDatosV2(json, z.unknown())))
+        : undefined;
+      if (esquema && !datos?.success) {
+        return { ok: false, incierto: Boolean(init?.method), mensaje: 'La respuesta no pudo verificarse. Consulta el estado antes de repetir la operación.' };
+      }
+      return { ok: true, mensaje: 'Operación confirmada.', datos: (esquema ? datos?.data : (paginado ? json : (json as { data: T }).data)) as T };
     }
     const estado = response.status;
-    const validacion = estado === 409 || estado === 422 ? erroresLaravel.safeParse(await response.json().catch(() => null)) : null;
-    const errores = validacion?.success ? validacion.data : undefined;
+    const errores = estado === 409 || estado === 422 ? leerErrorV2(await response.json().catch(() => null)) : undefined;
     const mensaje = estado === 409
       ? (errores?.code && Object.hasOwn(mensajes, errores.code) ? mensajes[errores.code] : 'El estado cambió. Recarga los datos antes de volver a intentarlo.')
       : ({ 401: 'Vuelve a iniciar sesión para continuar.', 403: 'No tienes permiso para esta operación.',
@@ -47,7 +45,9 @@ async function ejecutar<T>(ruta: string, init?: RequestInit, admin = false, pagi
     return { ok: false, estado, codigo: errores?.code, errores: errores?.errors, versiones: errores?.versiones_validas, faltantes: errores?.faltantes,
       mensaje: mensaje ?? 'El servidor no pudo completar la operación.', incierto: estado >= 500 };
   } catch {
-    return { ok: false, incierto: true, mensaje: 'No se pudo confirmar la operación. Comprueba la conexión.' };
+    return { ok: false, incierto: Boolean(init?.method), mensaje: init?.method
+      ? 'No se pudo confirmar la operación. Comprueba la conexión y el estado antes de repetirla.'
+      : 'No se pudo consultar la información. Comprueba la conexión.' };
   }
 }
 
@@ -62,8 +62,8 @@ function validar<T>(esquema: z.ZodType<T, z.ZodTypeDef, unknown>, input: unknown
   return { fallo: { ok: false, estado: 422, mensaje: 'Revisa los campos indicados.', errores } } as const;
 }
 
-async function enviar<T>(ruta: string, method: 'POST' | 'PATCH' | 'PUT', datos: object, admin: boolean, revalidar?: 'tratamientos' | 'aplicaciones') {
-  const resultado = await ejecutar<T>(ruta, { method, body: JSON.stringify(datos) }, admin);
+async function enviar<T>(ruta: string, method: 'POST' | 'PATCH' | 'PUT', datos: object, admin: boolean, revalidar?: 'tratamientos' | 'aplicaciones', esquema?: z.ZodType<T>) {
+  const resultado = await ejecutar<T>(ruta, { method, body: JSON.stringify(datos) }, admin, false, esquema);
   if (resultado.ok && revalidar) {
     revalidatePath(`/dashboard/${revalidar}`, 'layout');
     if (revalidar === 'aplicaciones') revalidatePath('/dashboard/inventario', 'layout');
@@ -140,7 +140,7 @@ export async function consultarRevision(id: number, productos: number[]): Promis
   if (!idAplicacion.safeParse(id).success || !z.array(idAplicacion).max(50).safeParse(productos).success) {
     return { ok: false, estado: 422, mensaje: 'La aplicación o su selección de productos no es válida.' };
   }
-  const { datos: propuesta, ...estado } = await ejecutar<PropuestaFIFO>(`${base}/aplicaciones/${id}/propuesta-consumo`, undefined, true);
+  const { datos: propuesta, ...estado } = await ejecutar<PropuestaFIFO>(`${base}/aplicaciones/${id}/propuesta-consumo`, undefined, true, false, propuestaV2 as z.ZodType<PropuestaFIFO>);
   if (!propuesta) return estado;
 
   const lotes: LoteRevision[] = [];
@@ -150,10 +150,12 @@ export async function consultarRevision(id: number, productos: number[]): Promis
     for (let pagina = 1; ; pagina++) {
       const response = await requestLaravelWithAuth(`${base}/inventario/productos/${producto}/lotes?caducado=0&per_page=100&page=${pagina}`);
       if (!response.ok) throw new Error('No se pudieron leer los lotes.');
-      const resultado: Pagina<Lote> = await response.json();
-      disponibles.push(...resultado.data.filter((lote) => /[1-9]/.test(lote.stock_actual_utilizable))
+      const json: unknown = await response.json();
+      const resultado = paginaV2(saldoV2.extend({ numero_lote: z.string(), caducidad: z.string().nullable() })).safeParse(json);
+      if (!resultado.success) throw new Error('Los lotes no tienen el formato esperado.');
+      disponibles.push(...resultado.data.data.filter((lote) => /[1-9]/.test(lote.stock_actual_utilizable))
         .map(({ id, numero_lote, caducidad, stock_actual_utilizable }) => ({ id, numero_lote, caducidad, stock_actual_utilizable, producto_id: producto })));
-      if (pagina >= resultado.pagination.last_page) return disponibles;
+      if (pagina >= resultado.data.pagination.last_page) return disponibles;
     }
   }
   try {
@@ -168,23 +170,23 @@ export async function consultarRevision(id: number, productos: number[]): Promis
 
 export async function consultarEstadoAplicacion(id: number): Promise<Respuesta<AplicacionV2>> {
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
-  return ejecutar<AplicacionV2>(`${base}/aplicaciones/${id}`, undefined, true);
+  return ejecutar<AplicacionV2>(`${base}/aplicaciones/${id}`, undefined, true, false, aplicacionCriticaV2 as unknown as z.ZodType<AplicacionV2>);
 }
 
 export async function aprobarAplicacionV2(id: number, input: unknown): Promise<Respuesta<AplicacionV2>> {
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
   const r = validar(aprobar, input);
-  return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/aprobar`, 'POST', r.datos, true, 'aplicaciones');
+  return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/aprobar`, 'POST', r.datos, true, 'aplicaciones', aprobacionV2 as unknown as z.ZodType<AplicacionV2>);
 }
 
 export async function previsualizarAsignacionesV2(id: number, input: unknown): Promise<Respuesta<PropuestaManual>> {
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
   const r = validar(previsualizacionManual, input);
-  return r.fallo ?? enviar<PropuestaManual>(`${base}/aplicaciones/${id}/previsualizar-asignaciones`, 'POST', r.datos, true);
+  return r.fallo ?? enviar<PropuestaManual>(`${base}/aplicaciones/${id}/previsualizar-asignaciones`, 'POST', r.datos, true, undefined, propuestaManualV2 as z.ZodType<PropuestaManual>);
 }
 
 export async function anularAplicacionV2(id: number, input: unknown): Promise<Respuesta<AplicacionV2>> {
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
   const r = validar(anular, input);
-  return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/anular`, 'POST', r.datos, true, 'aplicaciones');
+  return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/anular`, 'POST', r.datos, true, 'aplicaciones', anulacionV2 as unknown as z.ZodType<AplicacionV2>);
 }

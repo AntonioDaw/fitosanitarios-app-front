@@ -4,6 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { requestLaravelWithAuth } from '../laravel-auth';
 import type { ResultadoFormulario } from './v2-types';
+import { leerDatosV2, leerErrorV2, recepcionV2 } from '../v2-response-contracts';
+import { z } from 'zod';
 
 export const inventarioApi = '/api/v2/inventario';
 
@@ -14,13 +16,19 @@ export async function usuarioInventario(admin = false) {
   return session.user;
 }
 
-export async function leerInventario<T>(ruta: string, parametros?: URLSearchParams): Promise<T> {
+export async function leerInventario<T>(ruta: string, parametros?: URLSearchParams, esquema?: z.ZodTypeAny): Promise<T> {
   const response = await requestLaravelWithAuth(parametros?.size ? `${ruta}?${parametros}` : ruta);
   if (response.status === 401) redirect('/login');
   if (response.status === 403) redirect('/nopermitido');
   if (response.status === 404) notFound();
   if (!response.ok) throw new Error('No se pudo consultar el inventario.');
-  return await response.json() as T;
+  const cuerpo: unknown = await response.json();
+  if (esquema) {
+    const datos = esquema.safeParse(cuerpo);
+    if (!datos.success) throw new Error('La respuesta del inventario no tiene el formato esperado.');
+    return datos.data as T;
+  }
+  return cuerpo as T;
 }
 
 const conflictos: Record<string, string> = {
@@ -54,20 +62,21 @@ export async function escribirInventario(
   }
 
   if (respuesta.ok) {
-    const resultado: { data?: { operacion_id?: number | null } } | null = await respuesta.json().catch(() => null);
+    const cuerpo: unknown = await respuesta.json().catch(() => null);
+    const resultado = recepcion
+      ? leerDatosV2(cuerpo, recepcionV2)
+      : leerDatosV2(cuerpo, z.object({ operacion_id: z.number().int().positive().nullable().optional() }).passthrough());
+    if (!resultado) return { ok: false, incierto: true, mensaje: 'La respuesta no pudo verificarse. Comprueba el historial antes de repetir la operación.' };
     return {
     ok: true,
-    operacionId: resultado?.data?.operacion_id,
+    operacionId: resultado.operacion_id,
     mensaje: respuesta.headers.get('Idempotency-Replayed') === 'true'
       ? 'Recepción confirmada. La operación ya estaba registrada.' : 'Operación guardada.',
     };
   }
 
   const estado = respuesta.status;
-  const cuerpo = estado === 409 || estado === 422 ? await respuesta.json().catch(() => null) as {
-    code?: string; errors?: ResultadoFormulario['errores']; caduca_el?: string | null; caducidad_version?: number;
-    saldo_version?: number; stock_fisico?: string;
-  } | null : null;
+  const cuerpo = estado === 409 || estado === 422 ? leerErrorV2(await respuesta.json().catch(() => null)) : undefined;
   const codigo = cuerpo?.code;
   const errorId = respuesta.headers.get('X-Error-Id');
   const referencia = errorId && /^[a-zA-Z0-9-]+$/.test(errorId) ? ` Referencia ${errorId}.` : '';

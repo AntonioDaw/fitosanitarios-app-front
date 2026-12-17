@@ -4,6 +4,7 @@ import { FormularioV2 } from '@/app/components/inventario/FormularioV2';
 import { rectificarCaducidad } from '@/app/lib/inventario/v2-actions';
 import { inventarioApi, leerInventario, usuarioInventario } from '@/app/lib/inventario/v2-api';
 import type { Lote, Pagina, ProductoCatalogo } from '@/app/lib/inventario/v2-types';
+import { loteV2, paginaV2 } from '@/app/lib/v2-response-contracts';
 
 export default async function LotesProducto({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Consulta>;
@@ -16,7 +17,7 @@ export default async function LotesProducto({ params, searchParams }: {
   const consulta = parametrosConsulta(await searchParams, orden, filtros, 'caducado');
   const [producto, lotes] = await Promise.all([
     leerInventario<ProductoCatalogo>(`/api/productos/${id}`),
-    leerInventario<Pagina<Lote>>(`${inventarioApi}/productos/${id}/lotes`, consulta),
+    leerInventario<Pagina<Lote>>(`${inventarioApi}/productos/${id}/lotes`, consulta, paginaV2(loteV2)),
   ]);
   return <main className={panelConsulta}>
     <Link href="/dashboard/inventario" className={enlaceConsulta}>Volver a inventario</Link>
