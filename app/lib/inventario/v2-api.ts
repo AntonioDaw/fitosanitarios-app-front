@@ -9,6 +9,7 @@ import { z } from 'zod';
 
 export const inventarioApi = '/api/v2/inventario';
 
+/** Exige sesión y, opcionalmente, rol administrador antes de mostrar inventario económico. */
 export async function usuarioInventario(admin = false) {
   const session = await auth();
   if (!session) redirect('/login');
@@ -16,6 +17,7 @@ export async function usuarioInventario(admin = false) {
   return session.user;
 }
 
+/** Lee una respuesta autenticada; los esquemas se aplican en fronteras críticas y los estados de acceso se traducen a rutas. */
 export async function leerInventario<T>(ruta: string, parametros?: URLSearchParams, esquema?: z.ZodTypeAny): Promise<T> {
   const response = await requestLaravelWithAuth(parametros?.size ? `${ruta}?${parametros}` : ruta);
   if (response.status === 401) redirect('/login');
@@ -40,6 +42,7 @@ const conflictos: Record<string, string> = {
   CLAVE_IDEMPOTENCIA_REUTILIZADA: 'Ya existe una recepción con esta clave y datos distintos. Revisa el historial antes de registrar otra recepción.',
 };
 
+/** En recepciones exige la cuenta y clave originales; ante 5xx, desconexión o respuesta incompatible se consulta el historial antes de reintentar. */
 export async function escribirInventario(
   ruta: string, method: 'POST' | 'PUT' | 'PATCH', datos: object, recepcion?: { clave: string; cuenta: string },
 ): Promise<ResultadoFormulario> {

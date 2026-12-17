@@ -5,9 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { requestLaravelWithAuth } from '../laravel-auth';
 import { altaTratamiento, anular, aplicacion, aprobar, descripcion, editarReceta, huella, observacion, previsualizacionManual, vigenciaAplicacion } from './v2-esquemas';
-import type { AplicacionV2, Elegibilidad, LoteRevision, Previsualizacion, PropuestaFIFO, PropuestaManual, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
+import type { AplicacionV2, Elegibilidad, Previsualizacion, PropuestaFIFO, PropuestaManual, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
 import type { Pagina, ProductoCatalogo } from '../inventario/v2-types';
-import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, paginaV2, propuestaManualV2, propuestaV2, saldoV2 } from '../v2-response-contracts';
+import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, propuestaManualV2, propuestaV2 } from '../v2-response-contracts';
+import { cargarLotesRevision } from './revision-lotes';
 
 const base = '/api/v2';
 const mensajes: Record<string, string> = {
@@ -136,6 +137,7 @@ export async function rechazarAplicacionV2(id: number, form: FormData) {
 
 const idAplicacion = z.number().int().safe().positive();
 
+/** Reúne propuesta FIFO y todos los lotes utilizables de hasta 50 productos para revisión manual. Si una página falla, no devuelve una selección parcial. */
 export async function consultarRevision(id: number, productos: number[]): Promise<Respuesta<RevisionConsumo>> {
   if (!idAplicacion.safeParse(id).success || !z.array(idAplicacion).max(50).safeParse(productos).success) {
     return { ok: false, estado: 422, mensaje: 'La aplicación o su selección de productos no es válida.' };
@@ -143,25 +145,9 @@ export async function consultarRevision(id: number, productos: number[]): Promis
   const { datos: propuesta, ...estado } = await ejecutar<PropuestaFIFO>(`${base}/aplicaciones/${id}/propuesta-consumo`, undefined, true, false, propuestaV2 as z.ZodType<PropuestaFIFO>);
   if (!propuesta) return estado;
 
-  const lotes: LoteRevision[] = [];
   const ids = [...new Set(productos)];
-  async function lotesDelProducto(producto: number) {
-    const disponibles: LoteRevision[] = [];
-    for (let pagina = 1; ; pagina++) {
-      const response = await requestLaravelWithAuth(`${base}/inventario/productos/${producto}/lotes?caducado=0&per_page=100&page=${pagina}`);
-      if (!response.ok) throw new Error('No se pudieron leer los lotes.');
-      const json: unknown = await response.json();
-      const resultado = paginaV2(saldoV2.extend({ numero_lote: z.string(), caducidad: z.string().nullable() })).safeParse(json);
-      if (!resultado.success) throw new Error('Los lotes no tienen el formato esperado.');
-      disponibles.push(...resultado.data.data.filter((lote) => /[1-9]/.test(lote.stock_actual_utilizable))
-        .map(({ id, numero_lote, caducidad, stock_actual_utilizable }) => ({ id, numero_lote, caducidad, stock_actual_utilizable, producto_id: producto })));
-      if (pagina >= resultado.data.pagination.last_page) return disponibles;
-    }
-  }
   try {
-    for (let inicio = 0; inicio < ids.length; inicio += 6) {
-      lotes.push(...(await Promise.all(ids.slice(inicio, inicio + 6).map(lotesDelProducto))).flat());
-    }
+    const lotes = await cargarLotesRevision(ids, requestLaravelWithAuth);
     return { ...estado, datos: { propuesta, lotes } };
   } catch {
     return { ok: false, mensaje: 'No se pudieron consultar los lotes utilizables. Vuelve a cargar la propuesta.' };
@@ -173,18 +159,21 @@ export async function consultarEstadoAplicacion(id: number): Promise<Respuesta<A
   return ejecutar<AplicacionV2>(`${base}/aplicaciones/${id}`, undefined, true, false, aplicacionCriticaV2 as unknown as z.ZodType<AplicacionV2>);
 }
 
+/** Confirma una aprobación solo si Laravel devuelve estado y consumos válidos; un éxito HTTP incompatible queda incierto. */
 export async function aprobarAplicacionV2(id: number, input: unknown): Promise<Respuesta<AplicacionV2>> {
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
   const r = validar(aprobar, input);
   return r.fallo ?? enviar<AplicacionV2>(`${base}/aplicaciones/${id}/aprobar`, 'POST', r.datos, true, 'aplicaciones', aprobacionV2 as unknown as z.ZodType<AplicacionV2>);
 }
 
+/** Solicita una valoración manual verificable; la previsualización no invalida las consultas de inventario. */
 export async function previsualizarAsignacionesV2(id: number, input: unknown): Promise<Respuesta<PropuestaManual>> {
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
   const r = validar(previsualizacionManual, input);
   return r.fallo ?? enviar<PropuestaManual>(`${base}/aplicaciones/${id}/previsualizar-asignaciones`, 'POST', r.datos, true, undefined, propuestaManualV2 as z.ZodType<PropuestaManual>);
 }
 
+/** Confirma la anulación únicamente tras verificar la respuesta y revalida sus consultas relacionadas. */
 export async function anularAplicacionV2(id: number, input: unknown): Promise<Respuesta<AplicacionV2>> {
   if (!idAplicacion.safeParse(id).success) return { ok: false, estado: 422, mensaje: 'Identificador de aplicación inválido.' };
   const r = validar(anular, input);
