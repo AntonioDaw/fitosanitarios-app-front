@@ -1,6 +1,7 @@
 'use server';
 
 import { z } from 'zod';
+import { auth } from '@/auth';
 import { fetchTipos } from '@/app/lib/api';
 import { requestLaravelWithAuth } from '../laravel-auth';
 import { formFailure } from '../crud-responses';
@@ -13,6 +14,9 @@ const soloLetrasRegex = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ\s]+$/;
 export const createCultivo = async (
   formData: FormData
 ): Promise<CreateFormState> => {
+  if ((await auth())?.user.role !== 'admin') {
+    return { errors: {}, message: 'Esta operación requiere permisos de administrador.' };
+  }
   let idsValidos: number[];
   try {
     idsValidos = (await fetchTipos()).map((tipo) => tipo.id);

@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
+import { cache } from 'react';
 import { requestLaravelWithAuth } from '../laravel-auth';
 import { escribirInventario, inventarioApi } from './v2-api';
 import { operaciones } from './operaciones';
@@ -29,7 +30,7 @@ export async function marcarAviso(id: string | null): Promise<ResultadoFormulari
   return r;
 }
 
-export async function contarAvisos(): Promise<number | null> {
+const leerAvisosEnRender = cache(async (): Promise<number | null> => {
   const session = await auth();
   if (session?.user.role !== 'admin') return null;
   try {
@@ -40,4 +41,9 @@ export async function contarAvisos(): Promise<number | null> {
   } catch {
     return null;
   }
+});
+
+/** Deduplica la lectura simultánea del layout y el panel dentro del mismo render. */
+export async function contarAvisos(): Promise<number | null> {
+  return leerAvisosEnRender();
 }

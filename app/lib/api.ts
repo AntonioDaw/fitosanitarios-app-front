@@ -2,8 +2,8 @@
 
 import { z } from 'zod';
 import { auth } from '@/auth';
-import { confirmDelete, readBody, readData, responseError, userDeletePermission, validId, type DeleteResult } from './crud-responses';
-import { cultivoResource, pageResource, parcelaResource, sectorResource, tipoResource, userResource } from './legacy-contracts';
+import { confirmDelete, LaravelResponseError, readBody, readData, responseError, userDeletePermission, validId, type DeleteResult } from './crud-responses';
+import { cultivoResource, parcelaResource, sectorResource, tipoResource, userResource } from './legacy-contracts';
 import { requestLaravelWithAuth } from './laravel-auth';
 
 export async function fetchTipos() {
@@ -12,13 +12,6 @@ export async function fetchTipos() {
 
 export async function fetchTableData(tipoId: number) {
   return readData(await requestLaravelWithAuth(`/api/sectores/cultivos/${tipoId}`), z.array(sectorResource));
-}
-
-export async function fetchTableCultivo(query?: string, currentPage?: number) {
-  const params = new URLSearchParams();
-  if (query) params.set('search', query.slice(0, 255));
-  if (currentPage) params.set('page', String(currentPage));
-  return readBody(await requestLaravelWithAuth(`/api/cultivos${params.size ? `?${params}` : ''}`), pageResource(cultivoResource));
 }
 
 export async function fetchCultivo(id: number) {
@@ -30,6 +23,13 @@ export async function fetchCultivo(id: number) {
 
 async function deleteResource(path: string, id: number): Promise<DeleteResult> {
   if (!validId(id)) return { ok: false, message: 'Identificador inválido.' };
+  const session = await auth();
+  if (path === 'usuarios') {
+    const permission = userDeletePermission(session?.user?.role, session?.user?.id, id);
+    if (!permission.ok) return permission;
+  } else if (session?.user?.role !== 'admin') {
+    return { ok: false, status: session ? 403 : 401, message: 'Esta operación requiere permisos de administrador.' };
+  }
   return confirmDelete(() => requestLaravelWithAuth(`/api/${path}/${id}`, { method: 'DELETE' }));
 }
 
@@ -50,17 +50,12 @@ export async function deleteSector(id: number): Promise<DeleteResult> {
 }
 
 export async function deleteUsuario(id: number): Promise<DeleteResult> {
-  try {
-    const session = await auth();
-    const permission = userDeletePermission(session?.user?.role, session?.user?.id, id);
-    if (!permission.ok) return permission;
-    return deleteResource('usuarios', id);
-  } catch {
-    return { ok: false, message: 'No se pudo confirmar la baja. Comprueba la conexión e inténtalo de nuevo.' };
-  }
+  return deleteResource('usuarios', id);
 }
 
 export async function plantarCultivo(cultivoId: number, sectorId: number) {
+  const session = await auth();
+  if (session?.user?.role !== 'admin') throw new LaravelResponseError(session ? 403 : 401, 'Esta operación requiere permisos de administrador.');
   const response = await requestLaravelWithAuth(`/api/cultivos/plantar/${cultivoId}`, {
     method: 'POST', body: JSON.stringify({ sector_id: sectorId }),
   });
@@ -85,13 +80,6 @@ export async function fetchParcela(id: number) {
 
 export async function fetchParcelas() {
   return readData(await requestLaravelWithAuth('/api/parcelas'), z.array(parcelaResource));
-}
-
-export async function fetchTableUsers(query?: string, currentPage?: number) {
-  const params = new URLSearchParams();
-  if (query) params.set('search', query.slice(0, 255));
-  if (currentPage) params.set('page', String(currentPage));
-  return readBody(await requestLaravelWithAuth(`/api/usuarios${params.size ? `?${params}` : ''}`), pageResource(userResource));
 }
 
 export async function fetchUsuario(id: number) {

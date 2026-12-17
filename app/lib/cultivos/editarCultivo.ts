@@ -1,6 +1,7 @@
 'use server';
 
 import { z } from 'zod';
+import { auth } from '@/auth';
 import { fetchTipos } from '@/app/lib/api';
 import { requestLaravelWithAuth } from '../laravel-auth';
 import { formFailure, validId } from '../crud-responses';
@@ -15,6 +16,9 @@ export const updateCultivo = async (
   formData: FormData
 ): Promise<CreateFormState> => {
   if (!validId(id)) return { errors: {}, message: 'Identificador de cultivo inválido.' };
+  if ((await auth())?.user.role !== 'admin') {
+    return { errors: {}, message: 'Esta operación requiere permisos de administrador.' };
+  }
   let idsValidos: number[];
   try {
     idsValidos = (await fetchTipos()).map((tipo) => tipo.id);

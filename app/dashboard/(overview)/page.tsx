@@ -21,15 +21,16 @@ const Dashboard = async () => {
     { nombre: 'Proyección negativa, prioridad máxima', ruta: '/inventario?estado=deficit_proyectado', api: '/inventario?estado=deficit_proyectado' },
     { nombre: 'Incidencias abiertas', ruta: '/inventario/incidencias?estado=abierta', api: '/inventario/incidencias?estado=abierta' },
   ];
-  const resumen = admin ? await Promise.all(indicadores.map(async (i) => {
-    try {
-      const datos = await leerInventario<Pagina<unknown>>(`/api/v2${i.api}&per_page=1`);
-      return { ...i, total: datos.pagination.total };
-    } catch { return { ...i, total: null }; }
-  })) : [];
-  const avisos = admin ? await contarAvisos() : null;
-  
-  const cultivos = await fetchTipos();
+  const [resumen, avisos, cultivos] = await Promise.all([
+    admin ? Promise.all(indicadores.map(async (i) => {
+      try {
+        const datos = await leerInventario<Pagina<unknown>>(`/api/v2${i.api}&per_page=1`);
+        return { ...i, total: datos.pagination.total };
+      } catch { return { ...i, total: null }; }
+    })) : Promise.resolve([]),
+    admin ? contarAvisos() : Promise.resolve(null),
+    fetchTipos(),
+  ]);
   const sectoresPorCultivo = await Promise.all(
     cultivos.map((cultivo: { id: number; }) => fetchTableData(cultivo.id))
   );
