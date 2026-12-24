@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import LoginForm from './loginForm';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [procesando, setProcesando] = useState(false);
 
@@ -21,7 +23,8 @@ export default function LoginPage() {
     try {
       const res = await signIn('credentials', { redirect: false, email, password, redirectTo: '/dashboard' });
       if (res?.ok && !res.error) {
-        window.location.assign('/dashboard');
+        router.replace('/dashboard');
+        router.refresh();
       } else {
         setError(res?.error === 'CredentialsSignin' ? 'Credenciales inválidas' : 'No se pudo contactar con el servicio de autenticación. Inténtalo más tarde.');
       }

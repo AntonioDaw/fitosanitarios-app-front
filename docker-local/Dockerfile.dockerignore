@@ -3,7 +3,7 @@
 !public/**
 !tests/**
 !auth.ts
-!middleware.ts
+!proxy.ts
 !next.config.ts
 !eslint.config.mjs
 !postcss.config.mjs

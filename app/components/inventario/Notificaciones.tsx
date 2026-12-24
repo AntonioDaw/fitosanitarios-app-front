@@ -10,19 +10,19 @@ import { botonFormulario, MensajeFormulario } from './FormularioV2';
 
 export function CampanaAvisos({ inicial }: { inicial: number | null }) {
   const ruta = usePathname();
-  const [numero, setNumero] = useState(inicial);
-  useEffect(() => { setNumero(inicial); }, [inicial]);
+  const [conteo, setConteo] = useState({ inicial, numero: inicial });
+  const numero = conteo.inicial === inicial ? conteo.numero : inicial;
   useEffect(() => {
     let vigente = true;
     async function consultar() {
       if (document.visibilityState !== 'visible') return;
       const actual = await contarAvisos().catch(() => null);
-      if (vigente) setNumero(actual);
+      if (vigente) setConteo({ inicial, numero: actual });
     }
     const timer = window.setInterval(consultar, 60_000);
     window.addEventListener('focus', consultar);
     return () => { vigente = false; window.clearInterval(timer); window.removeEventListener('focus', consultar); };
-  }, [ruta]);
+  }, [ruta, inicial]);
 
   return <Link href="/dashboard/inventario/notificaciones" className="inline-flex items-center gap-2 rounded border py-2 px-3"
     aria-label={numero === null ? 'Notificaciones de inventario' : `Notificaciones de inventario, ${numero} sin leer`}>

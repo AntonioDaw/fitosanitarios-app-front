@@ -38,9 +38,6 @@ export default function PlantarFormConTipos() {
     useEffect(() => {
         if (tipoSeleccionado) {
             fetchCultivosTipos(tipoSeleccionado).then(setCultivos);
-        } else {
-            setCultivos([]);
-            setCultivoSeleccionado(null);
         }
     }, [tipoSeleccionado]);
 
@@ -81,7 +78,7 @@ export default function PlantarFormConTipos() {
                         id="tipo"
                         className="w-full p-2 border border-green-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-400"
                         value={tipoSeleccionado ?? ''}
-                        onChange={e => setTipoSeleccionado(Number(e.target.value) || null)}
+                        onChange={e => { setTipoSeleccionado(Number(e.target.value) || null); setCultivos([]); setCultivoSeleccionado(null); }}
                     >
                         <option value="">-- Selecciona un tipo --</option>
                         {tipos.map(tipo => (

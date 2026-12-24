@@ -2,7 +2,7 @@ import { auth } from './auth';
 
 const adminSections = ['tratamientos/nuevo', 'parcelas', 'cultivos', 'inventario/recepcion', 'productos/create', 'usuarios'];
 
-export default auth((req) => {
+export const proxy = auth((req) => {
   const { pathname } = req.nextUrl;
   const origin = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL ?? req.nextUrl.origin;
   const session = req.auth;
@@ -22,5 +22,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/((?!api|_next/static|_next/image|.*\\..*).*)'],
+  matcher: ['/dashboard/:path*', '/((?!api|_next/|.*\\..*).*)'],
 };

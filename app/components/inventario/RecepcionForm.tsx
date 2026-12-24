@@ -29,17 +29,20 @@ export default function RecepcionForm({ cuenta, producto, unidad, hoy, proveedor
   const [errorProveedores, setErrorProveedores] = useState(false);
 
   useEffect(() => {
-    try {
-      const texto = sessionStorage.getItem(claveLocal);
-      if (texto) {
-        const borrador = recuperarRecepcion(texto);
-        setConfirmacionPendiente(borrador);
-        setDatos(borrador.valores);
+    const timer = window.setTimeout(() => {
+      try {
+        const texto = sessionStorage.getItem(claveLocal);
+        if (texto) {
+          const borrador = recuperarRecepcion(texto);
+          setConfirmacionPendiente(borrador);
+          setDatos(borrador.valores);
+        }
+        setDisponible(true);
+      } catch {
+        setResultado({ ok: false, mensaje: 'No se pudo recuperar el registro local. Revisa el historial antes de volver a registrar esta recepción.' });
       }
-      setDisponible(true);
-    } catch {
-      setResultado({ ok: false, mensaje: 'No se pudo recuperar el registro local. Revisa el historial antes de volver a registrar esta recepción.' });
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [claveLocal]);
 
   const opciones: [string, string][] = pagina.data.map(({ id, nombre }) => [String(id), nombre]);

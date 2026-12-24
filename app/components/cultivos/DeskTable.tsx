@@ -1,5 +1,5 @@
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import LaravelIcon from '../LaravelIcon'
 import TopBarDesk from '../TopBarDesk'
 import Link from 'next/link'
@@ -37,15 +37,8 @@ export default function DeskTable({
   onDelete,
 }: Props) {
   const emptyRows = perPage - data.length > 0 ? perPage - data.length : 0
-  const [selected, setSelected] = useState<Item | null>(null)
-
-  useEffect(() => {
-    if (data.length > 0) {
-      setSelected(data[0])
-    } else {
-      setSelected(null)
-    }
-  }, [data])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const selected = data.find((item) => item.id === selectedId) ?? data[0] ?? null
 
   return (
 
@@ -108,7 +101,7 @@ export default function DeskTable({
                   data.map((item) => (
                     <tr
                       key={item.id}
-                      onClick={() => setSelected(item)}
+                      onClick={() => setSelectedId(item.id)}
                       className={`hover:bg-gray-100 transition-colors duration-200 cursor-pointer ${selected?.id === item.id ? 'bg-gray-100' : ''
                         }`}
                     >

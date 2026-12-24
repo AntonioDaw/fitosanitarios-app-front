@@ -38,8 +38,11 @@ export default function OperacionSaldo({ tipo, id, fisico, version, unidad, prod
     : (tipo === 'baja_producto' || !!modalidad) && trasBaja !== null && !trasBaja.startsWith('-') && diferenciaFisica(cantidad, '0') !== '0.000000';
 
   useEffect(() => {
-    try { setVerificar(sessionStorage.getItem(clave) === 'pendiente'); setListo(true); }
-    catch { setResultado({ ok:false, mensaje:'El navegador no pudo habilitar la verificación de envíos.' }); }
+    const timer = window.setTimeout(() => {
+      try { setVerificar(sessionStorage.getItem(clave) === 'pendiente'); setListo(true); }
+      catch { setResultado({ ok:false, mensaje:'El navegador no pudo habilitar la verificación de envíos.' }); }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [clave]);
 
   async function enviar(e: FormEvent) {

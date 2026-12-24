@@ -9,10 +9,15 @@ export function useListNavigation(search: string) {
   const router = useRouter();
   const pathname = usePathname();
   const [query, setDraft] = useState(search);
+  const [previousSearch, setPreviousSearch] = useState(search);
   const latest = useRef(search);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => { latest.current = search; setDraft(search); }, [search]);
+  if (search !== previousSearch) {
+    setPreviousSearch(search);
+    setDraft(search);
+  }
+  useEffect(() => { latest.current = search; }, [search]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   function setQuery(value: string) {

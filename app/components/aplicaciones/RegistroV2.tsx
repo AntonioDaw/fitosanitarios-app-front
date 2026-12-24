@@ -17,6 +17,7 @@ export default function RegistroV2({ hoy, tratamientos }: { hoy: string; tratami
   const router = useRouter();
   const ocupado = useRef(false);
   const enviado = useRef(false);
+  const [envioConfirmado, setEnvioConfirmado] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [resultado, setResultado] = useState<Respuesta<unknown> | null>(null);
   const [catalogo, setCatalogo] = useState(tratamientos);
@@ -101,6 +102,7 @@ export default function RegistroV2({ hoy, tratamientos }: { hoy: string; tratami
       setPrevisualizacion(undefined);
       if (r.datos) {
         enviado.current = true;
+        setEnvioConfirmado(true);
         router.push(`/dashboard/aplicaciones/${r.datos.id}`);
       } else {
         recibirError(r);
@@ -114,7 +116,7 @@ export default function RegistroV2({ hoy, tratamientos }: { hoy: string; tratami
     <MensajeFormulario resultado={resultado} />
     {Object.values(resultado?.errores ?? {}).flat().map((error, i) => <p key={i} className="text-sm text-red-800">{error}</p>)}
     {incierta && <p>La confirmación puede haberse completado. Consulta <Link href="/dashboard/aplicaciones" className="underline" target="_blank">las aplicaciones registradas</Link> antes de iniciar otro registro.</p>}
-    <fieldset disabled={procesando || incierta || enviado.current} className="space-y-4">
+    <fieldset disabled={procesando || incierta || envioConfirmado} className="space-y-4">
       <div className="flex flex-wrap gap-3">
         <label className="grid gap-1">Fecha de realización <input type="date" max={hoy} className={campo} value={fecha} onChange={(e) => { setFecha(e.target.value); setOffset(''); cambiarVigencia(); }} /></label>
         <label className="grid gap-1">Hora real en Madrid (si la conoces) <input type="time" className={campo} value={hora} onChange={(e) => { setHora(e.target.value); setOffset(''); cambiarVigencia(); }} /></label>
