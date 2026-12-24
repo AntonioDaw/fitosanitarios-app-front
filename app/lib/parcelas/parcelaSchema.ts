@@ -14,16 +14,14 @@ export const parcelaSchema = z.object({
 
 
   n_sectores: z.number({
-    invalid_type_error: 'El número de sectores debe ser un número entero.',
-    required_error: 'El número de sectores es obligatorio.',
+    error: (issue) => issue.input === undefined ? 'El número de sectores es obligatorio.' : 'El número de sectores debe ser un número entero.',
   })
     .int('El número de sectores debe ser un número entero.')
     .min(0, 'El número de sectores no puede ser negativo.')
     .max(5, 'El número de sectores no puede ser mayor a 5.'),
 
     area: z.number({
-    invalid_type_error: 'El área debe ser numérica.',
-    required_error: 'El área es obligatoria.',
+    error: (issue) => issue.input === undefined ? 'El área es obligatoria.' : 'El área debe ser numérica.',
   })
     .gt(0, 'El área debe ser mayor que cero.'),
 });

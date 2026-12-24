@@ -14,19 +14,19 @@ export const productoSchema = z.object({
  presentacion: z.preprocess(
   (val) => val === '' ? undefined : val,
   z.enum(['polvo', 'grano', 'liquido'], {
-    errorMap: () => ({ message: 'La presentación debe ser: polvo, grano o líquido.' })
+    error: 'La presentación debe ser: polvo, grano o líquido.'
   })
 ),
 
   uso: z.string({
-  required_error: 'El uso es obligatorio.'
+  error: 'El uso es obligatorio.'
 })
   .min(1, 'El uso es obligatorio.')
   .max(1000, 'El uso es demasiado largo (máx 1000).'),
 
   precio: z.preprocess(
     (val) => typeof val === 'string' ? parseFloat(val) : val,
-    z.number({ invalid_type_error: 'El precio debe ser un número.' })
+    z.number({ error: 'El precio debe ser un número.' })
       .min(0, 'El precio debe ser cero o mayor.')
   ),
 })

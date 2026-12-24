@@ -3,7 +3,7 @@ export const claveRecepcion = z.string().uuid();
 
 const borrador = z.object({
   clave: claveRecepcion,
-  valores: z.record(z.string()),
+  valores: z.record(z.string(), z.string()),
 });
 export type RecepcionPendiente = z.infer<typeof borrador>;
 

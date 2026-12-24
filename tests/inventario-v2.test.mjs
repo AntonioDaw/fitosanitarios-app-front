@@ -26,6 +26,8 @@ test('convierte las milésimas exactamente y mantiene los importes como texto', 
     assert.equal(recepcionSchema.safeParse({ ...recepcion, cantidad: invalida }).success, false);
   }
   assert.equal(recepcionSchema.safeParse({ ...recepcion, precio_total: '19.999' }).success, false);
+  assert.equal(recepcionSchema.safeParse({ ...recepcion, cantidad: '0,1234' }).success, false);
+  assert.equal(recepcionSchema.safeParse({ ...recepcion, precio_total: '1000000000000000000' }).success, false);
 });
 
 test('admite retirar el mínimo y la caducidad y conserva la versión de rectificación', () => {
@@ -39,6 +41,7 @@ test('admite retirar el mínimo y la caducidad y conserva la versión de rectifi
 test('recupera clave y datos ante resultados inciertos y libera el borrador al confirmarse', () => {
   const original = { clave: '7629568d-90a0-4d4a-9bd6-c794bcf79684', valores: recepcion };
   assert.deepEqual(recuperarRecepcion(JSON.stringify(original)), original);
+  assert.throws(() => recuperarRecepcion(JSON.stringify({ ...original, valores: { cantidad: 1 } })));
   assert.equal(conservarRecepcion({ ok: false, incierto: true, estado: 503 }), true);
   assert.equal(conservarRecepcion({ ok: false, estado: 401 }, true), true);
   assert.equal(conservarRecepcion({ ok: false, estado: 409, codigo: 'CLAVE_IDEMPOTENCIA_REUTILIZADA' }), true);

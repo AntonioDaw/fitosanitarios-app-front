@@ -39,6 +39,7 @@ test('409 y 422 malformados no exponen detalles; 5xx no necesita cuerpo', () => 
     producto_id: 2, lote_id: null, requerida: '1.000000', utilizable: '0.000000', faltante: '1.000000' }] }).code, 'STOCK_INSUFICIENTE');
   assert.deepEqual(leerErrorV2({ errors: { cantidad: ['Inválida'] } }).errors, { cantidad: ['Inválida'] });
   assert.equal(leerErrorV2({ errors: { cantidad: 'interno' } }), undefined);
+  assert.equal(leerErrorV2({ errors: { cantidad: [42] } }), undefined);
   assert.equal(leerDatosV2({ data: null }, z.object({ id: z.number() })), undefined);
 });
 

@@ -60,7 +60,7 @@ export const recepcionV2 = z.object({ operacion_id: id, id, lote_id: id, partida
 
 const errorV2 = z.object({
   code: z.string().optional(),
-  errors: z.record(z.array(z.string())).optional(),
+  errors: z.record(z.string(), z.array(z.string())).optional(),
   versiones_validas: z.array(z.object({ id, numero: id, vigente_desde: z.string() })).optional(),
   faltantes: z.array(faltante).optional(),
   saldo_version: z.number().int().nonnegative().optional(), stock_fisico: decimal.optional(),

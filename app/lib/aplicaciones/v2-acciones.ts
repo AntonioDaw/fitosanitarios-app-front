@@ -52,7 +52,7 @@ async function ejecutar<T>(ruta: string, init?: RequestInit, admin = false, pagi
   }
 }
 
-function validar<T>(esquema: z.ZodType<T, z.ZodTypeDef, unknown>, input: unknown) {
+function validar<T extends z.ZodType>(esquema: T, input: unknown) {
   const parsed = esquema.safeParse(input);
   if (parsed.success) return { datos: parsed.data } as const;
   const errores: Record<string, string[]> = {};

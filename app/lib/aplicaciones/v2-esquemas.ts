@@ -37,7 +37,7 @@ export const aprobar = z.discriminatedUnion('modo', [
 ]);
 export const previsualizacionManual = aprobar.options[1].omit({ propuesta_id: true, valoracion_id: true });
 export const anular = z.object({
-  modalidad: z.enum(['con_reintegro', 'sin_reintegro'], { errorMap: () => ({ message: 'Selecciona la modalidad de anulación.' }) }),
+  modalidad: z.enum(['con_reintegro', 'sin_reintegro'], { error: 'Selecciona la modalidad de anulación.' }),
   motivo: z.string().trim().min(1, 'Indica el motivo de la anulación.').max(4000),
 });
 export const receta = z.object({

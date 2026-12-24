@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const unidadBase = z.enum(['l', 'kg'], { errorMap: () => ({ message: 'Selecciona litros o kilogramos.' }) });
+export const unidadBase = z.enum(['l', 'kg'], { error: 'Selecciona litros o kilogramos.' });
 export type UnidadBase = z.infer<typeof unidadBase>;
 
 const decimalEntrada = z.string().trim().regex(/^\d+(?:[.,]\d+)?$/, 'Introduce un número decimal válido.');

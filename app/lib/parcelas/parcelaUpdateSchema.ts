@@ -14,8 +14,7 @@ export const parcelaUpdateSchema = z.object({
         .regex(/^[1-9]\d{0,2}$/, 'El número de parcela debe ser un entero entre 1 y 999.'),
 
     area: z.number({
-        invalid_type_error: 'El área debe ser numérica.',
-        required_error: 'El área es obligatoria.',
+        error: (issue) => issue.input === undefined ? 'El área es obligatoria.' : 'El área debe ser numérica.',
     })
         .gt(0, 'El área debe ser mayor que cero.'),
 });

@@ -14,7 +14,12 @@ async function guardar(
 ): Promise<ResultadoFormulario> {
   const entrada = esquema.safeParse(Object.fromEntries(formulario));
   if (!entrada.success) {
-    return { ok: false, estado: 422, mensaje: 'Revisa los campos indicados.', errores: entrada.error.flatten().fieldErrors };
+    const errores: Record<string, string[]> = {};
+    for (const issue of entrada.error.issues) {
+      const campo = String(issue.path[0] ?? 'formulario');
+      (errores[campo] ??= []).push(issue.message);
+    }
+    return { ok: false, estado: 422, mensaje: 'Revisa los campos indicados.', errores };
   }
   const resultado = await escribirInventario(ruta, metodo, entrada.data, recepcion);
   if (resultado.ok) {

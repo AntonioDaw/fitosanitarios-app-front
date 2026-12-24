@@ -7,7 +7,7 @@ const usuarioBase = z.object({
   email: z.string().trim().min(1, 'El email es obligatorio.')
     .max(50, 'El email es demasiado largo (máximo 50 caracteres).')
     .email('El email debe tener un formato válido.'),
-  role: z.enum(['admin', 'user'], { errorMap: () => ({ message: 'El rol debe ser admin o user.' }) }),
+  role: z.enum(['admin', 'user'], { error: 'El rol debe ser admin o user.' }),
 });
 
 const password = z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.')

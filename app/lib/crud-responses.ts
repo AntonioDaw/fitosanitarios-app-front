@@ -13,7 +13,7 @@ export class LaravelResponseError extends Error {
 }
 
 const errorBody = z.object({ message: z.string().min(1).max(500).optional() });
-const validationBody = errorBody.extend({ errors: z.record(z.array(z.string())).optional() });
+const validationBody = errorBody.extend({ errors: z.record(z.string(), z.array(z.string())).optional() });
 
 /** Traduce los fallos HTTP sin mostrar detalles internos de Laravel al usuario. */
 export async function responseError(response: Response): Promise<LaravelResponseError> {
