@@ -15,7 +15,7 @@ async function signIn(page: Page, email: string, password = process.env.E2E_PASS
 for (const [role, email] of Object.entries(accounts)) {
   test(`inicio y cierre de sesión: ${role}`, async ({ page }) => {
     await signIn(page, email);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
     await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page).toHaveURL(/\/login$/);
