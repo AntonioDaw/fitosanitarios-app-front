@@ -3,14 +3,14 @@
 import { useState } from 'react';
 import { FaTrash } from 'react-icons/fa';
 import toast from 'react-hot-toast';
-import { deleteCultivo, deleteParcela, deleteProducto, deleteSector, deleteUsuario } from '../lib/api';
+import { deleteCultivo, deleteProducto, deleteUsuario } from '../lib/api';
 import ConfirmModal from './ConfirmarModal';
 
 type DeleteButtonProps = {
   id: number;
   onDeleted?: () => void;
   className?: string;
-  tipo: 'Cultivo' | 'Producto' | 'Parcela' | 'Sector' | 'Usuario';
+  tipo: 'Cultivo' | 'Producto' | 'Usuario';
 };
 
 export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteButtonProps) {
@@ -21,8 +21,7 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
     if (pending) return;
     setPending(true);
     const actions = {
-      Cultivo: deleteCultivo, Producto: deleteProducto, Parcela: deleteParcela,
-      Sector: deleteSector, Usuario: deleteUsuario,
+      Cultivo: deleteCultivo, Producto: deleteProducto, Usuario: deleteUsuario,
     };
     let deleted = false;
     try {

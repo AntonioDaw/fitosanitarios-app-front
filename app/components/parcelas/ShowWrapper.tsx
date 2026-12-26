@@ -15,7 +15,7 @@ export default function ParcelaShowWrapper({ parcela }: ParcelaShowWrapperProps)
   const router = useRouter();
 
   const onDelete = () => {
-    router.push('/dashboard/parcelas');
+    router.refresh();
   };
 
   return <ParcelaShow parcela={parcela} onDelete={onDelete} />;

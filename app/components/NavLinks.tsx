@@ -19,6 +19,7 @@ const links = [
     icon: LandPlot,
     color: "text-yellow-400"
   },
+  { name: "Sectores", href: "/dashboard/sectores", icon: LandPlot, color: "text-yellow-300" },
     {
     name: "Cultivos",
     href: "/dashboard/cultivos",

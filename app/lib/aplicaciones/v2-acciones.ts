@@ -7,7 +7,7 @@ import { requestLaravelWithAuth } from '../laravel-auth';
 import { altaTratamiento, anular, aplicacion, aprobar, descripcion, editarReceta, huella, observacion, previsualizacionManual, vigenciaAplicacion } from './v2-esquemas';
 import type { AplicacionV2, Elegibilidad, Previsualizacion, PropuestaFIFO, PropuestaManual, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
 import type { Pagina, ProductoCatalogo } from '../inventario/v2-types';
-import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, propuestaManualV2, propuestaV2 } from '../v2-response-contracts';
+import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, previsualizacionVariedadesV2, propuestaManualV2, propuestaV2 } from '../v2-response-contracts';
 import { cargarLotesRevision } from './revision-lotes';
 
 const base = '/api/v2';
@@ -102,14 +102,14 @@ export async function consultarElegibilidad(input: unknown, search: string, page
 export async function previsualizarAplicacion(input: unknown) {
   const r = validar(aplicacion, input);
   if (r.fallo) return r.fallo as Respuesta<Previsualizacion>;
-  return enviar<Previsualizacion>(`${base}/aplicaciones/previsualizar`, 'POST', r.datos, false);
+  return enviar<Previsualizacion>(`${base}/aplicaciones/previsualizar`, 'POST', r.datos, false, undefined, previsualizacionVariedadesV2 as unknown as z.ZodType<Previsualizacion>);
 }
 
 export async function registrarAplicacionV2(input: unknown, firma: string): Promise<Respuesta<AplicacionV2>> {
   const r = validar(aplicacion, input);
   if (r.fallo) return r.fallo;
   if (!huella.safeParse(firma).success) return { ok: false, mensaje: 'Previsualiza la aplicación antes de confirmar.' };
-  return enviar<AplicacionV2>(`${base}/aplicaciones`, 'POST', { ...r.datos, huella_previsualizacion: firma }, false, 'aplicaciones');
+  return enviar<AplicacionV2>(`${base}/aplicaciones`, 'POST', { ...r.datos, huella_previsualizacion: firma }, false, 'aplicaciones', aplicacionCriticaV2 as unknown as z.ZodType<AplicacionV2>);
 }
 
 export async function crearTratamientoV2(input: unknown): Promise<Respuesta<TratamientoV2>> {

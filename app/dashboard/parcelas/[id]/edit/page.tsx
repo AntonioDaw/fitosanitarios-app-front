@@ -34,7 +34,7 @@ const EditProductoPage = async ({ params }: PageProps) => {
                     />
                     <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
                       <h1 className="text-2xl font-bold mb-4 text-center">Editar Parcela</h1>
-            <FormWrapper  action={action} initialValues={parcela} />
+            <FormWrapper  action={action} initialValues={{ ...parcela, area: parcela.area ?? undefined }} />
                     </div>
             </div>
         </main>

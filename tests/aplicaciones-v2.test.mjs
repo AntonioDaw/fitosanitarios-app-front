@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { altaTratamiento, aplicacion, instantesMadrid } from '../app/lib/aplicaciones/v2-esquemas.ts';
+import { nombreVariedadRegistrada } from '../app/lib/aplicaciones/v2-tipos.ts';
+
+test('la variedad histórica desconocida nunca se deduce de la plantación actual', () => {
+  assert.equal(nombreVariedadRegistrada(null), 'Variedad no registrada');
+  assert.equal(nombreVariedadRegistrada('Variedad guardada'), 'Variedad guardada');
+});
 
 test('la hora de Madrid conserva ambos instantes del cambio de otoño y descarta la hora inexistente', () => {
   assert.deepEqual(instantesMadrid('2026-10-25', '02:30'), ['2026-10-25T02:30:00+01:00', '2026-10-25T02:30:00+02:00']);

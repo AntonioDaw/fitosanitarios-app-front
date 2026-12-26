@@ -11,6 +11,20 @@ const faltante = z.object({
   consumo_id: id, parcela_id: id, producto_id: id, lote_id: id.nullable(),
   requerida: decimal, utilizable: decimal, faltante: decimal,
 });
+const variedadSector = z.object({ sector_id: id, cultivo_id: id.nullable(), nombre: z.string().nullable() })
+  .refine(({ cultivo_id, nombre }) => (cultivo_id === null) === (nombre === null));
+const parcelaConVariedades = z.object({
+  parcela_id: id, sectores_ids: z.array(id), variedades_por_sector: z.array(variedadSector),
+}).passthrough().refine(({ sectores_ids, variedades_por_sector }) =>
+  sectores_ids.length === variedades_por_sector.length &&
+  new Set(sectores_ids).size === sectores_ids.length &&
+  sectores_ids.every((sector) => variedades_por_sector.some((variedad) => variedad.sector_id === sector)),
+{ message: 'La copia de variedades no corresponde a los sectores.' });
+
+export const previsualizacionVariedadesV2 = z.object({
+  huella_previsualizacion: z.string().regex(/^[a-f0-9]{64}$/),
+  parcelas: z.array(parcelaConVariedades).min(1),
+}).passthrough();
 
 export const paginaV2 = <T extends z.ZodTypeAny>(item: T) => z.object({
   data: z.array(item),
@@ -50,7 +64,12 @@ export const propuestaManualV2 = propuestaV2.extend({
 
 export const aplicacionCriticaV2 = z.object({
   id, estado: z.enum(['pendiente', 'aprobada', 'rechazada', 'anulada']),
-  parcelas: z.array(z.object({ parcela_id: id, consumos: z.array(z.object({ producto_id: id, cantidad: decimal }).passthrough()) }).passthrough()),
+  parcelas: z.array(z.object({ parcela_id: id, sectores_ids: z.array(id),
+    consumos: z.array(z.object({ producto_id: id, cantidad: decimal }).passthrough()),
+    variedades_por_sector: z.array(variedadSector),
+  }).passthrough().refine(({ sectores_ids, variedades_por_sector }) =>
+    sectores_ids.length === variedades_por_sector.length && sectores_ids.every((sector) =>
+      variedades_por_sector.some((variedad) => variedad.sector_id === sector)))),
   productos: z.array(z.object({ producto_id: id, cantidad_total: decimal }).passthrough()),
 }).passthrough();
 export const aprobacionV2 = aplicacionCriticaV2.refine(({ estado }) => estado === 'aprobada');

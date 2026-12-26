@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { listHref } from '../lib/catalogo/list-query';
+import { territoryHref } from '../lib/catalogo/list-query';
+import type { EstadoTerritorio } from '../lib/territorio/contratos';
 
 /** Los datos llegan del servidor; este control solo actualiza la URL y refresca tras una baja confirmada. */
-export function useListNavigation(search: string) {
+export function useListNavigation(search: string, estado?: EstadoTerritorio) {
   const router = useRouter();
   const pathname = usePathname();
   const [query, setDraft] = useState(search);
@@ -24,13 +26,18 @@ export function useListNavigation(search: string) {
     latest.current = value;
     setDraft(value);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => router.replace(listHref(pathname, value, 1), { scroll: false }), 300);
+    timer.current = setTimeout(() => router.replace(estado ? territoryHref(pathname, value, 1, estado) : listHref(pathname, value, 1), { scroll: false }), 300);
   }
 
   function setPage(page: number) {
     if (timer.current) clearTimeout(timer.current);
-    router.push(listHref(pathname, latest.current, page), { scroll: false });
+    router.push(estado ? territoryHref(pathname, latest.current, page, estado) : listHref(pathname, latest.current, page), { scroll: false });
   }
 
-  return { query, setQuery, setPage, refetch: () => router.refresh() };
+  function setEstado(nuevo: EstadoTerritorio) {
+    if (timer.current) clearTimeout(timer.current);
+    router.push(territoryHref(pathname, latest.current, 1, nuevo), { scroll: false });
+  }
+
+  return { query, setQuery, setPage, setEstado, refetch: () => router.refresh() };
 }

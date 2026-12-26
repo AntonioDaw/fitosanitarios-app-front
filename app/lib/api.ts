@@ -41,14 +41,6 @@ export async function deleteProducto(id: number): Promise<DeleteResult> {
   return deleteResource('productos', id);
 }
 
-export async function deleteParcela(id: number): Promise<DeleteResult> {
-  return deleteResource('parcelas', id);
-}
-
-export async function deleteSector(id: number): Promise<DeleteResult> {
-  return deleteResource('sectores', id);
-}
-
 export async function deleteUsuario(id: number): Promise<DeleteResult> {
   return deleteResource('usuarios', id);
 }

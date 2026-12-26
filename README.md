@@ -20,6 +20,14 @@ npm audit
 
 Las pruebas Node ejercitan contratos y funciones sin la base persistente. El build puede requerir acceso a Google Fonts. `npm audit` requiere acceso al registro de npm; revisa el resultado antes de actualizar versiones. La regresión de navegador y la conciliación aislada se documentan en `VALIDATION.md` del repositorio de infraestructura.
 
+## Territorio (8.1.6)
+
+El administrador planta una variedad en uno o varios sectores vacíos de una sola parcela desde `/dashboard/cultivos/plantar`. «Seleccionar todos» envía los IDs explícitos de los sectores disponibles mostrados. El detalle de parcela y `/dashboard/sectores` permiten desplantar un sector con confirmación, desactivar con motivo obligatorio y reactivar. Ambos listados filtran activos, inactivos o todos; la disponibilidad de un sector depende también del estado de su parcela.
+
+Las acciones territoriales validan IDs, rol, motivo y respuesta de Laravel. Un conflicto o una respuesta incierta exige actualizar el estado antes de repetir. El resumen de cada aplicación muestra la variedad copiada al registrarla por sector; si esa copia histórica es nula, presenta «Variedad no registrada». Las aplicaciones conservan la selección multiparcela y sus flujos de aprobación, rechazo y anulación.
+
+La suite `../scripts/e2e.ps1` crea un proyecto Compose con MySQL `tmpfs`, verifica el aislamiento y retira sus recursos al terminar. Las migraciones nuevas se ejecutan únicamente allí hasta el ensayo de transición autorizado en 8.1.7.
+
 ## Convenciones
 
 Las páginas servidor validan parámetros de URL y distinguen listas vacías de fallos. Las Server Actions comprueban entrada, sesión y rol antes de enviar mutaciones; un resultado incierto exige consultar el estado antes de reintentar. El inventario usa cadenas decimales para cantidades y EUR para costes. Los esquemas Zod en las fronteras críticas comprueban la respuesta antes de confirmar una operación.

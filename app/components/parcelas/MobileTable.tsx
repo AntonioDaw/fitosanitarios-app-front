@@ -2,8 +2,8 @@
 import React from 'react'
 import SearchInput from '../SearchInput'
 import Link from 'next/link'
-import { FaEdit, FaPlus } from 'react-icons/fa'
-import DeleteButton from '../DeleteButton'
+import { FaEdit, FaEye, FaPlus } from 'react-icons/fa'
+import AccionTerritorio from './AccionTerritorio'
 import { Parcela } from '@/app/types'
 
 
@@ -62,10 +62,12 @@ export default function MobileTable({
                 <p className="text-base font-semibold text-gray-800 text-center">
                   {item.n_sectores} sectores
                 </p>
+                <p className="text-sm text-gray-700">{item.activo ? 'Activo' : 'Inactivo'}</p>
               </div>
 
               {/* Botones de acción */}
               <div className="mt-6 flex justify-center align-middle gap-4">
+                <Link className="rounded bg-blue-600 px-3 py-2 text-white" href={`/dashboard/parcelas/${item.id}/mostrar`} aria-label={`Ver ${item.nombre}`}><FaEye /></Link>
                 <Link
                   className="bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-1 px-4 rounded transition"
                   href={`/dashboard/parcelas/${item.id}/edit`}
@@ -73,7 +75,7 @@ export default function MobileTable({
                   <FaEdit className="w-5 h-5" />
                 </Link>
 
-                <DeleteButton id={Number(item.id)} onDeleted={onDelete} tipo={"Parcela"} />
+                <AccionTerritorio tipo="parcelas" id={item.id} accion={item.activo ? 'desactivar' : 'reactivar'} onConfirmed={onDelete} />
 
               </div>
             </div>

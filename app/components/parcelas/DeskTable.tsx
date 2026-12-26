@@ -3,7 +3,7 @@
 import TopBarDesk from '../TopBarDesk'
 import { Parcela } from '@/app/types'
 import Link from 'next/link'
-import DeleteButton from '../DeleteButton'
+import AccionTerritorio from './AccionTerritorio'
 import { FaEye } from 'react-icons/fa'
 
 
@@ -47,6 +47,7 @@ export default function DeskTable({
                   <th className="px-6 py-3 text-center font-semibold text-white">Numero de sectores</th>
                   <th className="px-6 py-3 text-center font-semibold text-white">Nombre</th>
                   <th className="px-6 py-3 text-center font-semibold text-white">Numero de parcela</th>
+                  <th className="px-6 py-3 text-center font-semibold text-white">Estado</th>
                   <th className="px-6 py-3 text-center font-semibold text-white">Acciones</th>
                 </tr>
               </thead>
@@ -61,22 +62,24 @@ export default function DeskTable({
                       <td className="px-6 py-3 text-center text-gray-800">{item.n_sectores}</td>
                       <td className="px-6 py-3 text-center text-gray-800">{item.nombre}</td>
                       <td className="px-6 py-3 text-center text-gray-600">{item.numero_parcela}</td>
+                      <td className="px-6 py-3 text-center text-gray-800">{item.activo ? 'Activo' : 'Inactivo'}</td>
                       <td className="px-6 py-3 text-center">
                         <div className="flex justify-center gap-2">
                           <Link
                             href={`/dashboard/parcelas/${item.id}/mostrar`}
+                            aria-label={`Ver ${item.nombre}`}
                             className="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-5 rounded transition"
                           >
                             <FaEye className="w-5 h-5" />
                           </Link>
-                          <DeleteButton id={Number(item.id)} onDeleted={onDelete} tipo={"Parcela"} />
+                          <AccionTerritorio tipo="parcelas" id={item.id} accion={item.activo ? 'desactivar' : 'reactivar'} onConfirmed={onDelete} />
                         </div>
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={3} className="text-center py-6 text-gray-400 italic">
+                    <td colSpan={5} className="text-center py-6 text-gray-400 italic">
                       No hay datos
                     </td>
                   </tr>

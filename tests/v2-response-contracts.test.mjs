@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { z } from 'zod';
-import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, paginaV2, propuestaManualV2, propuestaV2, recepcionV2, stockProductoV2 } from '../app/lib/v2-response-contracts.ts';
+import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, paginaV2, previsualizacionVariedadesV2, propuestaManualV2, propuestaV2, recepcionV2, stockProductoV2 } from '../app/lib/v2-response-contracts.ts';
 
 const id = 'a'.repeat(64);
 const asignacion = { consumo_id: 1, parcela_id: 1, producto_id: 1, lote_id: 2, partida_id: 3,
@@ -24,14 +24,28 @@ test('propuesta y valoración manual conservan asignaciones, faltantes y huellas
 });
 
 test('aprobación y anulación exigen estado, consumos y cantidades legibles', () => {
-  const datos = { id: 8, estado: 'aprobada', parcelas: [{ parcela_id: 1, consumos: [{ producto_id: 2, cantidad: '1.000000' }] }],
+  const datos = { id: 8, estado: 'aprobada', parcelas: [{ parcela_id: 1, sectores_ids: [1], consumos: [{ producto_id: 2, cantidad: '1.000000' }],
+    variedades_por_sector: [{ sector_id: 1, cultivo_id: null, nombre: null }] }],
     productos: [{ producto_id: 2, cantidad_total: '1.000000' }] };
   assert.equal(aplicacionCriticaV2.safeParse(datos).success, true);
   assert.equal(aplicacionCriticaV2.safeParse({ ...datos, estado: 'desconocido' }).success, false);
   assert.equal(aplicacionCriticaV2.safeParse({ ...datos, estado: 'anulada' }).success, true);
+  assert.equal(aplicacionCriticaV2.safeParse({ ...datos, parcelas: [{ parcela_id: 1, sectores_ids: [1], consumos: [], variedades_por_sector: [] }] }).success, false);
   assert.equal(aprobacionV2.safeParse(datos).success, true);
   assert.equal(aprobacionV2.safeParse({ ...datos, estado: 'pendiente' }).success, false);
   assert.equal(anulacionV2.safeParse({ ...datos, estado: 'anulada' }).success, true);
+});
+
+test('la copia de variedades corresponde a todos los sectores y admite historia desconocida', () => {
+  const parcela = { parcela_id: 2, sectores_ids: [3, 4], variedades_por_sector: [
+    { sector_id: 3, cultivo_id: null, nombre: null }, { sector_id: 4, cultivo_id: 7, nombre: 'Variedad histórica' },
+  ] };
+  const previo = { huella_previsualizacion: id, parcelas: [parcela] };
+  assert.equal(previsualizacionVariedadesV2.safeParse(previo).success, true);
+  assert.equal(previsualizacionVariedadesV2.safeParse({ ...previo, parcelas: [{ ...parcela, variedades_por_sector: parcela.variedades_por_sector.slice(0, 1) }] }).success, false);
+  assert.equal(previsualizacionVariedadesV2.safeParse({ ...previo, parcelas: [{ ...parcela, variedades_por_sector: [
+    { sector_id: 3, cultivo_id: 7, nombre: null }, parcela.variedades_por_sector[1],
+  ] }] }).success, false);
 });
 
 test('409 y 422 malformados no exponen detalles; 5xx no necesita cuerpo', () => {

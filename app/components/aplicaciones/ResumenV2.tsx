@@ -1,4 +1,4 @@
-import type { AplicacionV2, ParcelaElegible, Previsualizacion } from '@/app/lib/aplicaciones/v2-tipos';
+import { nombreVariedadRegistrada, type AplicacionV2, type ParcelaElegible, type Previsualizacion } from '@/app/lib/aplicaciones/v2-tipos';
 
 export default function ResumenV2({ datos, nombres }: {
   datos: AplicacionV2 | Previsualizacion; nombres?: ParcelaElegible[];
@@ -13,6 +13,9 @@ export default function ResumenV2({ datos, nombres }: {
       return <section key={parcela.parcela_id} className="rounded border p-3">
         <h3 className="font-semibold">{ubicacion?.nombre ?? `Parcela #${parcela.parcela_id}`} · cobertura {parcela.cobertura}</h3>
         <p>Agua {parcela.litros_agua} L · Sectores {parcela.sectores_ids.map((id) => ubicacion?.sectores.find((s) => s.id === id)?.numero_sector ?? `#${id}`).join(', ')}</p>
+        <ul className="list-disc pl-5">{parcela.variedades_por_sector.map((variedad) => <li key={variedad.sector_id}>
+          Sector {ubicacion?.sectores.find((s) => s.id === variedad.sector_id)?.numero_sector ?? `#${variedad.sector_id}`} · {nombreVariedadRegistrada(variedad.nombre)}
+        </li>)}</ul>
         <ul className="list-disc pl-5">{parcela.consumos.map((consumo) => {
           const producto = datos.productos.find((p) => p.producto_id === consumo.producto_id);
           return <li key={consumo.producto_id}>{producto?.nombre ?? `Producto #${consumo.producto_id}`} · {consumo.cantidad} {producto?.unidad_base}</li>;

@@ -8,6 +8,8 @@ import { leerInventario, usuarioInventario } from '@/app/lib/inventario/v2-api';
 import { requestLaravelWithAuth } from '@/app/lib/laravel-auth';
 import { rechazarAplicacionV2 } from '@/app/lib/aplicaciones/v2-acciones';
 import { estadosAplicacion, type AplicacionV2, type TratamientoV2 } from '@/app/lib/aplicaciones/v2-tipos';
+import { aplicacionCriticaV2 } from '@/app/lib/v2-response-contracts';
+import { z } from 'zod';
 
 function fechaMadrid(fecha: string) {
   return new Date(fecha).toLocaleString('es-ES', { timeZone: 'Europe/Madrid' });
@@ -16,7 +18,8 @@ function fechaMadrid(fecha: string) {
 export default async function DetalleAplicacion({ params }: { params: Promise<{id:string}> }) {
   const usuario = await usuarioInventario();
   const id = idDeRuta((await params).id);
-  const { data: a } = await leerInventario<{data: AplicacionV2}>(`/api/v2/aplicaciones/${id}`);
+  const { data: a } = await leerInventario<{data: AplicacionV2}>(`/api/v2/aplicaciones/${id}`, undefined,
+    z.object({ data: aplicacionCriticaV2 }) as unknown as z.ZodType<{data: AplicacionV2}>);
   const { data: tratamiento } = await leerInventario<{data: TratamientoV2}>(`/api/v2/tratamientos/${a.tratamiento_id}`);
   const admin = usuario.role === 'admin';
   const responsables = new Map<number, string>();

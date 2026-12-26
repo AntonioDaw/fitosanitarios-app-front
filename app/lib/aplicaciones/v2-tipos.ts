@@ -18,6 +18,7 @@ export type Elegibilidad = Pagina<ParcelaElegible> & { version: ReferenciaReceta
 export type ParcelaAplicada = {
   parcela_id: number; cobertura: 'completa' | 'parcial'; litros_agua: string; sectores_ids: number[];
   consumos: { producto_id: number; cantidad: string; consumo_id?: number }[];
+  variedades_por_sector: { sector_id: number; cultivo_id: number | null; nombre: string | null }[];
 };
 type Resumen = {
   tratamiento_id: number; version_id: number; fecha_realizacion: string; realizada_en: string | null;
@@ -55,3 +56,8 @@ export type Respuesta<T> = ResultadoFormulario & { datos?: T; versiones?: Refere
 export const estadosAplicacion = {
   pendiente: 'Pendiente', aprobada: 'Aprobada', rechazada: 'Rechazada', anulada: 'Anulada',
 };
+
+/** Solo utiliza la copia histórica; un nombre ausente no se infiere del cultivo vigente. */
+export function nombreVariedadRegistrada(nombre: string | null): string {
+  return nombre ?? 'Variedad no registrada';
+}

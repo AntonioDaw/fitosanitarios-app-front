@@ -67,7 +67,7 @@ test('las lecturas distinguen vacío, 404, error de red y respuesta malformada',
   await assert.rejects(readBody(response(503), pageResource(cultivoResource)), { status: 503 });
   assert.deepEqual((await readBody(response(200, { data: [], pagination: { last_page: 1 } }), pageResource(userResource))).data, []);
   await assert.rejects(readBody(response(200, []), pageResource(userResource)), /formato esperado/);
-  const parcela = { id: 1, nombre: 'Norte', numero_parcela: 1, n_sectores: 0, sectors: [] };
+  const parcela = { id: 1, nombre: 'Norte', numero_parcela: 1, n_sectores: 0, activo: true, ultimo_cambio_estado: null, sectors: [] };
   assert.equal((await readData(response(200, { data: parcela }), parcelaResource)).id, 1);
   assert.equal(parcelaSchema.safeParse({ nombre: 'Norte', numero_parcela: 'abc', area: 0, n_sectores: 0 }).success, false);
 });
