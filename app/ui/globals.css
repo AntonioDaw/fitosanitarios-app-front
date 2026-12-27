@@ -1,5 +1,96 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-900: #115231;
+  --color-brand-700: #17643d;
+  --color-brand-100: #ddf5e7;
+  --color-canvas: #f8faf7;
+  --color-surface-muted: #f2f4f1;
+  --color-outline-soft: #c0c9bf;
+  --color-ink: #1b211d;
+  --color-ink-muted: #3e4840;
+  --color-warning-700: #945600;
+  --color-warning-100: #fff0c8;
+  --color-danger-700: #ba1a1a;
+  --color-danger-100: #ffe0df;
+  --color-focus-ring: #945600;
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(22 46 28 / 8%);
+}
+
+/* Scoped to redesigned surfaces until the remaining routes are migrated. */
+@layer components {
+  .visual-system {
+    color: var(--color-ink);
+    font-family: var(--font-visual-body), Arial, sans-serif;
+  }
+
+  .visual-heading {
+    font-family: var(--font-visual-heading), Arial, sans-serif;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .visual-card {
+    border: 1px solid var(--color-outline-soft);
+    border-radius: var(--radius-card);
+    background: white;
+    box-shadow: var(--shadow-card);
+  }
+
+  .visual-focus:focus-visible {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 3px;
+  }
+
+  .visual-icon {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-outline-soft);
+    border-radius: 0.75rem;
+    background: var(--color-surface-muted);
+    color: var(--color-brand-900);
+  }
+
+  .visual-status {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid var(--color-outline-soft);
+    border-radius: 9999px;
+    background: var(--color-surface-muted);
+    padding: 0.125rem 0.625rem;
+    color: var(--color-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: normal;
+  }
+
+  .visual-status[data-tone="success"] {
+    border-color: var(--color-brand-100);
+    background: var(--color-brand-100);
+    color: var(--color-brand-900);
+  }
+
+  .visual-status[data-tone="warning"] {
+    border-color: var(--color-warning-100);
+    background: var(--color-warning-100);
+    color: var(--color-warning-700);
+  }
+
+  .visual-status[data-tone="danger"] {
+    border-color: var(--color-danger-100);
+    background: var(--color-danger-100);
+    color: var(--color-danger-700);
+  }
+}
+
 .fondo-azul {
   background-color: #007bff; /* azul bootstrap, por ejemplo */
 }
