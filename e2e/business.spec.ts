@@ -63,13 +63,13 @@ test('recepción idempotente, aplicación, aprobación y anulación concilian la
   await expect(page.getByRole('row').filter({ hasText: lot })).toContainText('2.000000');
   await page.goto(`${productHref}/historial/adquisiciones`);
   await expect(page.getByRole('row').filter({ hasText: lot })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Logout' }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   await signIn(page, 'campo-inventario@example.test');
   await page.goto('/dashboard/aplicaciones/nueva');
   await page.getByRole('combobox', { name: 'Tratamiento' }).selectOption({ label: 'Tratamiento sintético versionado' });
-  await page.getByLabel('Hora real en Madrid (si la conoces)').fill('12:00');
+  await page.getByLabel('Hora real en Madrid (si la conoces)').fill('00:00');
   await page.getByRole('button', { name: 'Consultar parcelas compatibles' }).click();
   await expect(page.getByText('Receta aplicable: versión 2.')).toBeVisible();
   await page.getByRole('button', { name: 'Añadir Parcela sintética A' }).click();
@@ -81,7 +81,7 @@ test('recepción idempotente, aplicación, aprobación y anulación concilian la
   await page.getByRole('button', { name: 'Confirmar registro' }).click();
   await expect(page.getByRole('heading', { name: /Aplicación #\d+ · Pendiente/ })).toBeVisible();
   const applicationUrl = page.url();
-  await page.getByRole('button', { name: 'Logout' }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   await signIn(page, 'admin-inventario@example.test');

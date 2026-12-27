@@ -24,9 +24,9 @@ export function CampanaAvisos({ inicial }: { inicial: number | null }) {
     return () => { vigente = false; window.clearInterval(timer); window.removeEventListener('focus', consultar); };
   }, [ruta, inicial]);
 
-  return <Link href="/dashboard/inventario/notificaciones" className="inline-flex items-center gap-2 rounded border py-2 px-3"
+  return <Link href="/dashboard/inventario/notificaciones" className="visual-bell relative inline-flex size-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 lg:w-auto lg:border-outline-soft lg:bg-white lg:px-4 lg:text-ink lg:hover:bg-surface-muted"
     aria-label={numero === null ? 'Notificaciones de inventario' : `Notificaciones de inventario, ${numero} sin leer`}>
-    <Bell size={20} aria-hidden /> <span>Notificaciones</span>{numero !== null && <span className="rounded bg-blue-100 px-2">{numero}</span>}
+    <Bell size={20} aria-hidden /> <span className="hidden text-sm font-bold lg:inline">Notificaciones</span>{numero !== null && <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-brand-100 px-1 text-[11px] font-bold leading-5 text-brand-900 lg:static lg:min-w-6 lg:bg-brand-900 lg:text-white">{numero}</span>}
   </Link>;
 }
 

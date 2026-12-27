@@ -1,26 +1,27 @@
-import React from 'react';
-import Logo from './Logo';
+import type { Ref } from 'react';
+import { X } from 'lucide-react';
 import NavLinks from './NavLinks';
 import LogoutButton from './logoutButton';
+import UserIdentity, { type DashboardUser } from './UserIdentity';
 
-const SideNav = () => {
-    return (
-        <div className='flex h-full flex-col px-3 py-4 md:px-2'>
-            <a href="#" className='mb-2 flex h-20 items-end justify-start 
-bg-slate-900 p-4 md:h-40'>
-                <div className='w-32 text-white md:w-40'>
-                    <Logo />
-                </div>
-            </a>
-            <div className='flex grow flex-row justify-between space-x-2
-md:flex-col md:space-x-0 md:space-y-2'>
-                <NavLinks />
-                <div className='hidden h-auto w-full grow md:block'></div>
-               <LogoutButton/>
-
-            </div>
-        </div>
-    )
+export default function SideNav({ user, mobile = false, onClose, onNavigate, closeButtonRef }: {
+  user: DashboardUser;
+  mobile?: boolean;
+  onClose?: () => void;
+  onNavigate?: (href: string) => void;
+  closeButtonRef?: Ref<HTMLButtonElement>;
+}) {
+  return <div className="visual-system flex h-full min-h-0 flex-col overflow-hidden bg-brand-900 px-4 py-4 text-white">
+    <div className="relative pt-1">
+      <div className={mobile ? 'pr-8' : ''}><UserIdentity user={user} /></div>
+      {mobile && <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Cerrar menú"
+        className="visual-focus-dark absolute right-0 top-1 flex size-9 items-center justify-center rounded-lg text-brand-100 hover:bg-white/10 hover:text-white">
+        <X size={20} aria-hidden="true" />
+      </button>}
+    </div>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-5">
+      <NavLinks role={user.role} onNavigate={onNavigate} />
+    </div>
+    <div className="border-t border-white/15 pt-4"><LogoutButton userName={user.name} /></div>
+  </div>;
 }
-
-export default SideNav

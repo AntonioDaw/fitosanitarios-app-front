@@ -90,7 +90,7 @@ test('perito: plantación múltiple e individual, desplantado, estados y varieda
   await expect(page.getByText('Estado:')).toContainText('Activa');
 
   await page.goto('/dashboard/sectores?estado=todos');
-  await expect(page.getByRole('heading', { name: 'Sectores' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sectores', level: 1 })).toBeVisible();
   await page.getByLabel('Estado de sectores').selectOption('inactivos');
   await expect(page).toHaveURL(/estado=inactivos/);
   await page.goto('/dashboard/aplicaciones?estado=pendiente');

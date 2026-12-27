@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.E2E_BASE_URL;
 const password = process.env.E2E_PASSWORD;
+const chromiumPath = process.env.E2E_CHROMIUM_PATH;
 
 if (!baseURL || !password) {
   throw new Error('Ejecuta Playwright mediante .\\scripts\\e2e.ps1 para crear el entorno aislado.');
@@ -22,6 +23,7 @@ export default defineConfig({
   outputDir: 'test-results',
   use: {
     baseURL,
+    launchOptions: chromiumPath ? { executablePath: chromiumPath } : undefined,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

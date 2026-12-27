@@ -1,110 +1,50 @@
-'use client'
+'use client';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useSession } from 'next-auth/react';
+import {
+  Archive, Droplet, FlaskConical, Grid2X2, House, LandPlot,
+  Leaf, ShieldCheck, Sprout, UsersRound,
+} from 'lucide-react';
 
-import { FaHome, FaTruckLoading, FaLeaf } from 'react-icons/fa';
-import { Biohazard, LandPlot, Shield, SprayCan, Sprout, User} from 'lucide-react';
+export const navigationItems = [
+  { name: 'Inicio', href: '/dashboard', icon: House, adminOnly: true },
+  { name: 'Parcelas', href: '/dashboard/parcelas', icon: LandPlot, adminOnly: true },
+  { name: 'Sectores', href: '/dashboard/sectores', icon: Grid2X2, adminOnly: true },
+  { name: 'Cultivos', href: '/dashboard/cultivos', icon: Leaf, adminOnly: true },
+  { name: 'Plantar', href: '/dashboard/cultivos/plantar', icon: Sprout, adminOnly: true },
+  { name: 'Productos', href: '/dashboard/productos', icon: FlaskConical, adminOnly: false },
+  { name: 'Tratamientos', href: '/dashboard/tratamientos', icon: ShieldCheck, adminOnly: false },
+  { name: 'Inventario', href: '/dashboard/inventario', icon: Archive, adminOnly: false },
+  { name: 'Usuarios', href: '/dashboard/usuarios', icon: UsersRound, adminOnly: true },
+  { name: 'Aplicaciones', href: '/dashboard/aplicaciones', icon: Droplet, adminOnly: false },
+] as const;
 
-const links = [
-  {
-    name: "Dashboard",
-    href: "/dashboard",
-    icon: FaHome,
-    color: "text-blue-300"
-  },
-  {
-    name: "Parcelas",
-    href: "/dashboard/parcelas",
-    icon: LandPlot,
-    color: "text-yellow-400"
-  },
-  { name: "Sectores", href: "/dashboard/sectores", icon: LandPlot, color: "text-yellow-300" },
-    {
-    name: "Cultivos",
-    href: "/dashboard/cultivos",
-    icon: FaLeaf,
-    color: "text-green-400"
-  },
-  {
-    name: "Plantar",
-    href: "/dashboard/cultivos/plantar",
-    icon: Sprout,
-    color: "text-lime-400"
-  },
-  {
-    name: "Productos",
-    href: "/dashboard/productos",
-    icon: Biohazard,
-    color: "text-orange-400",
-    showEver: true,
-  },
-  {
-    name: "Tratamientos",
-    href: "/dashboard/tratamientos",
-    icon: Shield,
-    color: "text-sky-400",
-    showEver: true,
-  },
-    {
-    name: "Inventario",
-    href: "/dashboard/inventario",
-    icon: FaTruckLoading,
-    color: "text-black",
-    showEver: true,
-  },
-      {
-    name: "Usuarios",
-    href: "/dashboard/usuarios",
-    icon: User,
-    color: "text-black"
-  },
-  
-  
-  {
-    name: "Aplicaciones",
-    href: "/dashboard/aplicaciones",
-    icon: SprayCan,
-    color: "text-yellow-400",
-    showEver: true,
-  }
+export function activeNavigationItem(pathname: string) {
+  return navigationItems
+    .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0] ?? navigationItems[0];
+}
 
-];
+export default function NavLinks({ role, onNavigate }: {
+  role?: string;
+  onNavigate?: (href: string) => void;
+}) {
+  const pathname = usePathname();
+  const active = activeNavigationItem(pathname);
 
-const NavLinks = () => {
-  const pathName = usePathname();
-  const { data: session } = useSession();
-  const role = session?.user?.role;
-
-  return (
-    <nav className="flex flex-wrap w-full gap-1 md:flex-col md:gap-2">
-      {links.map((linkItem, index) => {
-        const LinkIcon = linkItem.icon;
-
-        if (role !== 'admin' && !linkItem.showEver) return null;
-
-        return (
-          <Link
-            key={index}
-            href={linkItem.href}
-            className={`
-              flex items-center justify-center gap-1
-              rounded-md px-2 py-2
-              w-1/4 h-10 text-white text-sm font-semibold
-              hover:bg-slate-400 hover:text-white
-
-              md:w-full md:h-[48px] md:justify-start md:px-3 md:py-2 md:text-lg
-              ${pathName === linkItem.href ? 'bg-slate-500' : 'bg-slate-700'}
-            `}
-          >
-            <LinkIcon className={`${linkItem.color} h-5 w-5 md:h-6 md:w-6`} />
-            <span className="hidden md:inline">{linkItem.name}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
-};
-
-
-export default NavLinks;
+  return <nav aria-label="Navegación principal" className="flex flex-col gap-1">
+    {navigationItems.filter((item) => role === 'admin' || !item.adminOnly).map((item) => {
+      const Icon = item.icon;
+      const selected = active.href === item.href;
+      return <Link key={item.href} href={item.href} aria-current={selected ? 'page' : undefined}
+        onClick={() => onNavigate?.(item.href)}
+        className={`visual-focus-dark flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${selected
+          ? 'bg-white font-bold text-brand-900'
+          : 'text-white/90 hover:bg-white/10 hover:text-white'}`}>
+        <Icon size={20} strokeWidth={1.9} aria-hidden="true" className={selected ? 'text-brand-900' : 'text-brand-100'} />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{item.name}</span>
+      </Link>;
+    })}
+  </nav>;
+}
