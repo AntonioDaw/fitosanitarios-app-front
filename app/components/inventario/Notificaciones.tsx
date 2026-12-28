@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { contarAvisos, marcarAviso } from '@/app/lib/inventario/administracion';
 import type { ResultadoFormulario } from '@/app/lib/inventario/v2-types';
-import { botonFormulario, MensajeFormulario } from './FormularioV2';
+import { MensajeFormulario } from './FormularioV2';
 
 export function CampanaAvisos({ inicial }: { inicial: number | null }) {
   const ruta = usePathname();
@@ -36,9 +36,10 @@ export function MarcarAviso({ id, todos = false }: { id: string | null; todos?: 
   const [pendiente, actuar] = useTransition();
   const [resultado, setResultado] = useState<ResultadoFormulario | null>(null);
   return <div className="space-y-2">
-    <button className={botonFormulario} disabled={pendiente} onClick={() => {
+    <button type="button" className={`visual-focus rounded-lg px-4 py-2 text-sm font-bold disabled:opacity-50 ${todos ? 'bg-brand-900 text-white hover:bg-brand-700' : 'border border-outline-soft bg-surface-muted text-brand-900 hover:bg-brand-100'}`} disabled={pendiente} onClick={() => {
       if (lock.current) return;
       lock.current = true;
+      setResultado(null);
       actuar(async () => {
         try {
           const r = await marcarAviso(id);
