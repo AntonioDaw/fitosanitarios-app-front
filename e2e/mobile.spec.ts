@@ -9,7 +9,7 @@ test('el trabajador entra al panel en pantalla móvil', async ({ page }) => {
   await page.getByLabel('Contraseña').fill(process.env.E2E_PASSWORD!);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cultivos y sectores' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abrir menú' })).toBeVisible();
   await page.getByRole('button', { name: 'Abrir menú' }).click();
   await expect(page.getByRole('dialog', { name: 'Menú principal' }).getByRole('navigation')).toBeVisible();

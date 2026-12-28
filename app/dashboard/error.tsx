@@ -1,8 +1,9 @@
 'use client';
 
 export default function DashboardError({ reset }: { reset: () => void }) {
-  return <section className="p-6" role="alert">
-    <p>No se pudieron cargar los datos. Comprueba la conexión e inténtalo de nuevo.</p>
-    <button type="button" onClick={reset}>Reintentar</button>
+  return <section className="visual-system visual-card max-w-xl space-y-4 p-5" role="alert">
+    <h1 className="visual-heading text-xl">No se pudo cargar el dashboard</h1>
+    <p className="text-sm text-ink-muted">Comprueba la conexión e inténtalo de nuevo.</p>
+    <button type="button" onClick={reset} className="visual-focus-dark rounded-lg bg-brand-900 px-4 py-2 font-bold text-white hover:bg-brand-700">Reintentar</button>
   </section>;
 }
