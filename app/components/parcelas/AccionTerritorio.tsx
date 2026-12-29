@@ -7,10 +7,11 @@ import { cambiarEstadoTerritorio, desplantarSector } from '@/app/lib/territorio/
 type Props = {
   tipo: 'parcelas' | 'sectores'; id: number; accion: 'desactivar' | 'reactivar' | 'desplantar';
   onConfirmed?: () => void;
+  onNotice?: (message: string) => void;
   visual?: boolean;
 };
 
-export default function AccionTerritorio({ tipo, id, accion, onConfirmed, visual = false }: Props) {
+export default function AccionTerritorio({ tipo, id, accion, onConfirmed, onNotice, visual = false }: Props) {
   const router = useRouter();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -70,6 +71,7 @@ export default function AccionTerritorio({ tipo, id, accion, onConfirmed, visual
       router.refresh();
       onConfirmed?.();
     } else if (resultado.actualizar) {
+      onNotice?.(resultado.mensaje);
       setAbierto(false);
       router.refresh();
     }
@@ -97,6 +99,6 @@ export default function AccionTerritorio({ tipo, id, accion, onConfirmed, visual
         </div>
       </div>
     </div>}
-    {!abierto && mensaje && <span role="status" className="ml-2 text-sm">{mensaje}</span>}
+    {!abierto && mensaje && !onNotice && <span role="status" className="ml-2 text-sm">{mensaje}</span>}
   </div>;
 }

@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { auth } from '@/auth';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { listarSectores } from '@/app/lib/catalogo/listas';
 import { parseTerritoryQuery, territoryHref, type ListSearchParams } from '@/app/lib/catalogo/list-query';
@@ -9,12 +9,13 @@ export default async function SectoresPage({ searchParams }: { searchParams: Pro
   const session = await auth();
   if (!session) redirect('/login');
   if (session.user.role !== 'admin') redirect('/nopermitido');
+  if (process.env.E2E_PARCELAS_FAULTS === '1') {
+    const fault = (await cookies()).get('e2e_sectores_fault')?.value;
+    if (fault === 'query') throw new Error('Fallo de consulta E2E de sectores');
+    if (fault === 'loading') await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
   const { page, estado } = parseTerritoryQuery(await searchParams);
   const resultado = await listarSectores(page, estado);
   if (page > resultado.pagination.last_page) redirect(territoryHref('/dashboard/sectores', '', resultado.pagination.last_page, estado));
-  return <main className="mx-auto max-w-5xl space-y-4 p-4">
-    <Link href="/dashboard/parcelas" className="underline">Volver a parcelas</Link>
-    <h1 className="text-2xl font-bold">Sectores</h1>
-    <ListaSectores sectores={resultado.data} page={page} pages={resultado.pagination.last_page} estado={estado} />
-  </main>;
+  return <ListaSectores sectores={resultado.data} page={page} pages={resultado.pagination.last_page} estado={estado} />;
 }

@@ -48,8 +48,8 @@ export default function ParcelaShow({ parcela, onDelete }: { parcela: Parcela; o
             <h3 className="visual-heading text-base">Sector {sector.numero_sector}</h3>
             <span className="visual-status" data-tone={sector.esta_plantado ? 'success' : 'neutral'}>{sector.esta_plantado ? 'Plantado' : 'Vacío'}</span>
           </div>
-          <p className="text-sm">{sector.disponible ? 'Disponible' : sector.activo ? 'No disponible: parcela inactiva' : 'Sector inactivo'}</p>
-          <p className="break-words text-sm">Variedad actual: <strong>{sector.cultivo_ambiguo ? 'Datos ambiguos' : sector.cultivo_actual?.nombre ?? 'Sin plantar'}</strong></p>
+          <p className="text-sm">Disponibilidad: <strong>{sector.disponible ? 'Disponible' : sector.activo ? 'No disponible: parcela inactiva' : 'No disponible: sector inactivo'}</strong></p>
+          <p className="break-words text-sm">Variedad actual: <strong>{sector.cultivo_ambiguo ? 'Datos ambiguos: varias variedades' : sector.cultivo_actual?.nombre ?? 'Sin plantar'}</strong></p>
           <UltimoCambio cambio={sector.ultimo_cambio_estado} />
           <div className="flex flex-wrap gap-2 border-t border-outline-soft pt-3">
             <AccionTerritorio tipo="sectores" id={sector.id} accion={sector.activo ? 'desactivar' : 'reactivar'} onConfirmed={onDelete} visual />
