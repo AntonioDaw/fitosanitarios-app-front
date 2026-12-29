@@ -57,6 +57,9 @@ test('parcelas: las cuatro pantallas y sus variantes conservan lectura y foco', 
   await expect(page.getByRole('heading', { name: 'Nueva parcela' })).toBeVisible();
   await expect(page.getByRole('spinbutton', { name: 'Número de sectores' })).toBeVisible();
   await captura(page, 'parcela-create-1280.png');
+  await page.setViewportSize({ width: 768, height: 900 });
+  await sinDesbordamiento(page);
+  await captura(page, 'parcela-create-768.png');
   await page.setViewportSize({ width: 390, height: 920 });
   await sinDesbordamiento(page);
   await captura(page, 'parcela-create-390.png');
@@ -65,6 +68,9 @@ test('parcelas: las cuatro pantallas y sus variantes conservan lectura y foco', 
   await expect(page.getByRole('heading', { name: /Editar parcela/ })).toBeVisible();
   await expect(page.getByRole('spinbutton', { name: 'Número de sectores' })).toHaveCount(0);
   await captura(page, 'parcela-edit-390.png');
+  await page.setViewportSize({ width: 768, height: 900 });
+  await sinDesbordamiento(page);
+  await captura(page, 'parcela-edit-768.png');
   await page.setViewportSize({ width: 1280, height: 1024 });
   await sinDesbordamiento(page);
   await captura(page, 'parcela-edit-1280.png');
