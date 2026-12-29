@@ -20,7 +20,8 @@ async function crearParcela(page: Page, nombre: string, numero: string) {
   await expect(page).toHaveURL(/\/dashboard\/parcelas$/);
   await page.goto(`/dashboard/parcelas?search=${encodeURIComponent(nombre)}`);
   await page.getByRole('link', { name: `Ver ${nombre}` }).click();
-  await expect(page.getByRole('heading', { name: nombre })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/parcelas\/\d+\/mostrar$/);
+  await expect(page.getByRole('heading', { name: nombre, level: 1 })).toBeVisible();
   return page.url();
 }
 

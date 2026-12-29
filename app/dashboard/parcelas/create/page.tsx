@@ -1,36 +1,28 @@
+import Link from 'next/link';
+import { ArrowLeft, LandPlot } from 'lucide-react';
+import { auth } from '@/auth';
+import { redirect } from 'next/navigation';
+import { FormWrapper } from '@/app/components/parcelas/FormWrapper';
+import { createParcela, type CreateParcelaResponse } from '@/app/lib/parcelas/crearParcela';
 
-import { FormWrapper } from "@/app/components/parcelas/FormWrapper";
-import { createParcela, CreateParcelaResponse } from "@/app/lib/parcelas/crearParcela";
-import { bebas_Neue } from "@/app/ui/fonts";
-import { Breadcrumbs } from "anjrot-components";
+export default async function CrearParcela() {
+  const session = await auth();
+  if (!session) redirect('/login');
+  if (session.user.role !== 'admin') redirect('/nopermitido');
 
+  async function action(formData: FormData): Promise<CreateParcelaResponse> {
+    'use server';
+    return createParcela(formData);
+  }
 
-
-const AñadirParcela = async () => {
-
-    const breadCrumbs = [
-        { label: "Parcelas", href: "/dashboard/parcelas" },
-        { label: "Crear Parcela", href: `/dashboard/parcelas/Crear`, active: true }
-    ];
-     const action = async (formData: FormData): Promise<CreateParcelaResponse> => {
-                'use server';
-                return createParcela(formData);
-            };
-    
-    return (
-        <main className="min-h-screen flex flex-col items-center justify-start px-4 py-8">
-            <div className="w-full max-w-2xl">
-                <Breadcrumbs
-                    breadcrumb={breadCrumbs}
-                    className={`${bebas_Neue.className} mb-6`}
-                />
-                <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
-                    <h1 className="text-2xl font-bold mb-4 text-center">Nueva Parcela</h1>
-                    <FormWrapper action={action} />
-                </div>
-            </div>
-        </main>
-    );
-};
-
-export default AñadirParcela;
+  return <main className="visual-system mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <Link href="/dashboard/parcelas" className="visual-focus inline-flex items-center gap-2 rounded text-sm font-bold text-brand-900 underline underline-offset-4"><ArrowLeft aria-hidden="true" size={17} />Volver a parcelas</Link>
+    <section className="visual-card space-y-6 p-4 sm:p-6">
+      <header className="flex items-center gap-3 border-b border-outline-soft pb-4">
+        <span className="visual-icon"><LandPlot aria-hidden="true" size={20} /></span>
+        <div><p className="text-sm text-ink-muted">Parcelas</p><h1 className="visual-heading text-xl sm:text-2xl">Nueva parcela</h1></div>
+      </header>
+      <FormWrapper action={action} />
+    </section>
+  </main>;
+}

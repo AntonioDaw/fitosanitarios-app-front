@@ -85,7 +85,7 @@ test('vacío, errores de consulta y mutación, y recuperación aislada', async (
   await expect(page.getByRole('heading', { name: /Notificaciones/ })).toBeVisible();
   await page.context().addCookies([{ name: 'e2e_notifications_fault', value: 'count', url: process.env.E2E_BASE_URL! }]);
   await page.reload();
-  await expect(page.getByText('Contador de pendientes no disponible.')).toBeVisible();
+  await expect(page.getByText('Contador de pendientes no disponible.').filter({ visible: true })).toBeVisible();
   await page.context().clearCookies({ name: 'e2e_notifications_fault' });
   await page.reload();
   await page.getByRole('button', { name: 'Marcar como leída' }).first().click();

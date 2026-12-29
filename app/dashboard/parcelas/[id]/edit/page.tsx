@@ -1,45 +1,35 @@
+import Link from 'next/link';
+import { ArrowLeft, Pencil } from 'lucide-react';
+import { auth } from '@/auth';
+import { notFound, redirect } from 'next/navigation';
 import { FormWrapper } from '@/app/components/parcelas/FormWrapper';
-import { fetchParcela} from '@/app/lib/api';
-import { updateParcela, UpdateParcelaResponse } from '@/app/lib/parcelas/editarParcela';
-import { bebas_Neue } from '@/app/ui/fonts';
-import { Breadcrumbs } from 'anjrot-components';
-import { notFound } from 'next/navigation';
+import { fetchParcela } from '@/app/lib/api';
+import { updateParcela, type UpdateParcelaResponse } from '@/app/lib/parcelas/editarParcela';
 import { parseRouteId } from '@/app/lib/crud-responses';
 
-type PageProps = {
-    params: Promise<{ id: string }>;
-};
-const EditProductoPage = async ({ params }: PageProps) => {
-    const id = parseRouteId((await params).id);
-    if (id === null) notFound();
+export default async function EditarParcela({ params }: { params: Promise<{ id: string }> }) {
+  const session = await auth();
+  if (!session) redirect('/login');
+  if (session.user.role !== 'admin') redirect('/nopermitido');
+  const id = parseRouteId((await params).id);
+  if (id === null) notFound();
+  const parcelaId: number = id;
+  const parcela = await fetchParcela(parcelaId);
+  if (!parcela) notFound();
 
-    const parcela = await fetchParcela(id);
-    if (!parcela) notFound();
+  async function action(formData: FormData): Promise<UpdateParcelaResponse> {
+    'use server';
+    return updateParcela(formData, parcelaId);
+  }
 
-    const breadCrumbs = [
-      { label: "Parcelas", href: "/dashboard/parcelas" },
-      { label: "Editar Parcela", href: `/dashboard/parcelas/${id}/edit`, active: true }
-    ];
-
-    const action = async (formData: FormData): Promise<UpdateParcelaResponse> => {
-        'use server';
-        return updateParcela(formData, id);
-    };
-    return (
-        <main className="min-h-screen flex flex-col items-center justify-start px-4 py-8">
-            <div className="w-full max-w-2xl">
-                    <Breadcrumbs
-                      breadcrumb={breadCrumbs}
-                      className={`${bebas_Neue.className} mb-6`}
-                    />
-                    <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
-                      <h1 className="text-2xl font-bold mb-4 text-center">Editar Parcela</h1>
-            <FormWrapper  action={action} initialValues={{ ...parcela, area: parcela.area ?? undefined }} />
-                    </div>
-            </div>
-        </main>
-        
-    );
-};
-
-export default EditProductoPage
+  return <main className="visual-system mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <Link href={`/dashboard/parcelas/${id}/mostrar`} className="visual-focus inline-flex items-center gap-2 rounded text-sm font-bold text-brand-900 underline underline-offset-4"><ArrowLeft aria-hidden="true" size={17} />Volver al detalle</Link>
+    <section className="visual-card space-y-6 p-4 sm:p-6">
+      <header className="flex items-center gap-3 border-b border-outline-soft pb-4">
+        <span className="visual-icon"><Pencil aria-hidden="true" size={20} /></span>
+        <div className="min-w-0"><p className="text-sm text-ink-muted">Parcelas</p><h1 className="visual-heading break-words text-xl sm:text-2xl">Editar parcela · {parcela.nombre}</h1></div>
+      </header>
+      <FormWrapper action={action} initialValues={{ ...parcela, area: parcela.area ?? undefined }} />
+    </section>
+  </main>;
+}

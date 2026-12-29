@@ -1,111 +1,28 @@
+import Link from 'next/link';
+import { Eye, Pencil } from 'lucide-react';
+import type { Parcela } from '@/app/types';
+import AccionTerritorio from './AccionTerritorio';
 
-import React from 'react'
-import SearchInput from '../SearchInput'
-import Link from 'next/link'
-import { FaEdit, FaEye, FaPlus } from 'react-icons/fa'
-import AccionTerritorio from './AccionTerritorio'
-import { Parcela } from '@/app/types'
+export default function MobileTable({ data, onDelete }: { data: Parcela[]; onDelete: () => void }) {
+  if (data.length === 0) return <p role="status" className="p-6 text-center text-ink-muted">No hay parcelas para esta búsqueda y estado.</p>;
 
-
-
-type Props = {
-  data: Parcela[]
-  page: number
-  totalPages: number
-  onPageChange: (page: number) => void
-  query: string
-  setQuery: (value: string) => void
-  onCreate?: () => void
-  perPage?: number
-  onDelete?: () => void;
-}
-
-
-export default function MobileTable({
-  data,
-  page,
-  totalPages,
-  onPageChange,
-  query,
-  setQuery,
-  onDelete
-}: Props) {
-  return (
-
-    <div className="p-4 space-y-4">
-      <div className="flex justify-between items-center mb-4">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="..."
-        />
-        <Link
-          href="/dashboard/parcelas/create"
-          className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded transition"
-        >
-          <FaPlus className="w-4 h-4 text-white" />
-          Crear
-        </Link>
+  return <ul className="space-y-3 bg-canvas p-3">
+    {data.map((parcela) => <li key={parcela.id} className="visual-card min-w-0 space-y-3 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className="visual-heading min-w-0 flex-1 break-words text-base">{parcela.nombre}</h2>
+        <span className="visual-status" data-tone={parcela.activo ? 'success' : 'warning'}>{parcela.activo ? 'Activa' : 'Inactiva'}</span>
       </div>
-      {data.length > 0 ? (
-        data.map((item) => (
-          <div
-            key={item.id}
-            className="rounded-2xl bg-slate-700 p-1 shadow-md"
-          >
-            <div className="bg-white rounded-xl p-4 flex items-center gap-4 justify-between">
-              {/* Icono + info */}
-              <div className="flex flex-col items-start gap-2">
-                <p className="text-base font-semibold text-gray-800 text-center">
-                  Nombre:{item.nombre}
-                </p>
-                <p className="text-base font-semibold text-gray-800 text-center">
-                  {item.n_sectores} sectores
-                </p>
-                <p className="text-sm text-gray-700">{item.activo ? 'Activo' : 'Inactivo'}</p>
-              </div>
-
-              {/* Botones de acción */}
-              <div className="mt-6 flex justify-center align-middle gap-4">
-                <Link className="rounded bg-blue-600 px-3 py-2 text-white" href={`/dashboard/parcelas/${item.id}/mostrar`} aria-label={`Ver ${item.nombre}`}><FaEye /></Link>
-                <Link
-                  className="bg-yellow-500 hover:bg-yellow-600 text-white font-medium py-1 px-4 rounded transition"
-                  href={`/dashboard/parcelas/${item.id}/edit`}
-                >
-                  <FaEdit className="w-5 h-5" />
-                </Link>
-
-                <AccionTerritorio tipo="parcelas" id={item.id} accion={item.activo ? 'desactivar' : 'reactivar'} onConfirmed={onDelete} />
-
-              </div>
-            </div>
-
-          </div>
-        ))
-      ) : (
-        <p className="text-center text-gray-400 italic">No hay datos</p>
-      )}
-
-      {/* Paginación */}
-      <div className="flex justify-between items-center mt-4">
-        <button
-          onClick={() => onPageChange(Math.max(page - 1, 1))}
-          disabled={page === 1}
-          className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
-        >
-          Anterior
-        </button>
-        <span className="text-sm text-white font-medium">
-          Página {page} de {totalPages}
-        </span>
-        <button
-          onClick={() => onPageChange(Math.min(page + 1, totalPages))}
-          disabled={page === totalPages}
-          className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
-        >
-          Siguiente
-        </button>
+      <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+        <span className="rounded-md border border-outline-soft bg-surface-muted px-2 py-1 font-mono text-xs">N.º {parcela.numero_parcela}</span>
+        <span>{parcela.n_sectores} {parcela.n_sectores === 1 ? 'sector' : 'sectores'}</span>
       </div>
-    </div>
-  )
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-outline-soft pt-2">
+        <Link href={`/dashboard/parcelas/${parcela.id}/mostrar`} aria-label={`Ver ${parcela.nombre}`}
+          className="visual-focus inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-brand-900 text-white hover:bg-brand-700"><Eye aria-hidden="true" size={18} /></Link>
+        <Link href={`/dashboard/parcelas/${parcela.id}/edit`} aria-label={`Editar ${parcela.nombre}`}
+          className="visual-focus inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-outline-soft bg-surface-muted text-ink hover:border-brand-900"><Pencil aria-hidden="true" size={18} /></Link>
+        <AccionTerritorio tipo="parcelas" id={parcela.id} accion={parcela.activo ? 'desactivar' : 'reactivar'} onConfirmed={onDelete} visual />
+      </div>
+    </li>)}
+  </ul>;
 }
