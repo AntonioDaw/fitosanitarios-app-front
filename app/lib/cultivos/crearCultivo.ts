@@ -14,14 +14,15 @@ const soloLetrasRegex = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ\s]+$/;
 export const createCultivo = async (
   formData: FormData
 ): Promise<CreateFormState> => {
+  const values = { nombre: String(formData.get('nombre') ?? ''), tipo_id: String(formData.get('tipo') ?? '') };
   if ((await auth())?.user.role !== 'admin') {
-    return { errors: {}, message: 'Esta operación requiere permisos de administrador.' };
+    return { errors: {}, message: 'Esta operación requiere permisos de administrador.', values };
   }
   let idsValidos: number[];
   try {
     idsValidos = (await fetchTipos()).map((tipo) => tipo.id);
   } catch {
-    return { errors: {}, message: 'No se pudieron consultar los tipos de cultivo.' };
+    return { errors: {}, message: 'No se pudieron consultar los tipos de cultivo.', values };
   }
 
   const schema = z.object({
@@ -46,6 +47,7 @@ export const createCultivo = async (
     return {
       errors: validatedFields.error.flatten().fieldErrors,
       message: 'Campos inválidos',
+      values,
     };
   }
 
@@ -61,12 +63,13 @@ export const createCultivo = async (
     });
     if (!response.ok) {
       const failure = await formFailure(response);
-      return { errors: { nombre: failure.errors.nombre, tipo: failure.errors.tipo_id }, message: failure.message };
+      return { errors: { nombre: failure.errors.nombre, tipo: failure.errors.tipo_id }, message: failure.message, values };
     }
   } catch {
     return {
       errors: {},
       message: 'No se pudo confirmar el alta de cultivo. Comprueba la conexión.',
+      values,
     };
   }
 

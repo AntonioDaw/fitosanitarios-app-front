@@ -1,31 +1,22 @@
-import FormWrapper from "@/app/components/cultivos/FormWrapper";
-import { createCultivo } from "@/app/lib/cultivos/crearCultivo";
-import { fetchTipos } from "@/app/lib/api";
-import { bebas_Neue } from "@/app/ui/fonts";
-import { Breadcrumbs } from "anjrot-components";
+import Link from 'next/link';
+import { ArrowLeft, Leaf } from 'lucide-react';
+import { auth } from '@/auth';
+import { redirect } from 'next/navigation';
+import FormWrapper from '@/app/components/cultivos/FormWrapper';
+import { createCultivo } from '@/app/lib/cultivos/crearCultivo';
+import { fetchTipos } from '@/app/lib/api';
 
-const breadCrumbs = [
-  { label: "Cultivos", href: "/dashboard/cultivos" },
-  { label: "Añadir Cultivo", href: "/dashboard/cultivos/create", active: true }
-];
-
-const AñadirCultivo = async () => {
+export default async function CrearCultivo() {
+  const session = await auth();
+  if (!session) redirect('/login');
+  if (session.user.role !== 'admin') redirect('/nopermitido');
   const tipos = await fetchTipos();
 
-  return (
-    <main className="min-h-screen flex flex-col items-center justify-start px-4 py-8">
-      <div className="w-full max-w-2xl">
-        <Breadcrumbs
-          breadcrumb={breadCrumbs}
-          className={`${bebas_Neue.className} mb-6`}
-        />
-        <div className="bg-white shadow-md rounded-lg p-6 sm:p-8">
-          <h1 className="text-2xl font-bold mb-4 text-center">Nuevo Cultivo</h1>
-          <FormWrapper action={createCultivo} tipos={tipos} />
-        </div>
-      </div>
-    </main>
-  );
-};
-
-export default AñadirCultivo;
+  return <main className="visual-system mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <Link href="/dashboard/cultivos" className="visual-focus inline-flex items-center gap-2 rounded text-sm font-bold text-brand-900 underline underline-offset-4"><ArrowLeft aria-hidden="true" size={17} />Volver a cultivos</Link>
+    <section className="visual-card space-y-6 p-4 sm:p-6">
+      <header className="flex items-center gap-3 border-b border-outline-soft pb-4"><span className="visual-icon"><Leaf aria-hidden="true" size={20} /></span><div><p className="text-sm text-ink-muted">Cultivos</p><h1 className="visual-heading text-xl sm:text-2xl">Nuevo cultivo</h1></div></header>
+      <FormWrapper action={createCultivo} tipos={tipos} />
+    </section>
+  </main>;
+}

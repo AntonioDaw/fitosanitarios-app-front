@@ -1,90 +1,49 @@
 'use client';
 
-import { FC } from 'react';
+import { useFormStatus } from 'react-dom';
 
-export type TipoCultivoField = {
-  id: number;
-  nombre: string;
-  icono_url?: string;
-};
-
+export type TipoCultivoField = { id: number; nombre: string; icono_url?: string };
 export type CreateFormState = {
-  errors: {
-    nombre?: string[];
-    tipo?: string[];
-  };
+  errors: { nombre?: string[]; tipo?: string[] };
   message: string | null;
+  values?: { nombre: string; tipo_id: string };
 };
 
-type CreateCultivoFormProps = {
+type Props = {
   tipos: TipoCultivoField[];
   action: (formData: FormData) => void;
   state: CreateFormState;
-  initialValues?: {
-    nombre: string;
-    tipo_id: number | string;
-  };
+  initialValues?: { nombre: string; tipo_id: number | string };
+  edit: boolean;
 };
 
-const CreateCultivoForm: FC<CreateCultivoFormProps> = ({ tipos, state, action, initialValues }) => {
+const fieldClass = 'visual-focus min-h-11 w-full rounded-lg border border-outline-soft bg-white px-3 py-2 text-ink aria-invalid:border-danger-700';
 
+function Submit({ edit }: { edit: boolean }) {
+  const { pending } = useFormStatus();
+  return <button type="submit" disabled={pending} className="visual-focus min-h-11 w-full rounded-lg bg-brand-900 px-5 font-bold text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto">
+    {pending ? 'Guardando…' : edit ? 'Actualizar Cultivo' : 'Crear Cultivo'}
+  </button>;
+}
 
-
-  return (
-    <form action={action} className="max-w-md mx-auto p-4 border rounded space-y-4">
-      <div>
-        <label htmlFor="nombre" className="block text-sm font-medium text-gray-700 mb-1">
-          Nombre del cultivo
-        </label>
-        <input
-          id="nombre"
-          name="nombre"
-          type="text"
-          defaultValue={initialValues?.nombre?.toString() ?? ""}
-          placeholder="variedad"
-          className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-          required
-        />
-        {state.errors.nombre && (
-          <p className="text-red-600 text-sm mt-1">{state.errors.nombre.join(', ')}</p>
-        )}
-      </div>
-
-      <div>
-        <label htmlFor="tipo" className="block text-sm font-medium text-gray-700 mb-1">
-          Tipo de cultivo
-        </label>
-        <select
-          id="tipo"
-          name="tipo"
-          defaultValue={initialValues?.tipo_id?.toString() ?? ""}
-          className="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 text-sm md:text-base"
-          required
-        >
-          <option value="">Seleccione un tipo</option>
-          {tipos.map((tipo) => (
-            <option key={tipo.id} value={tipo.id}>
-              {tipo.nombre}
-            </option>
-          ))}
-        </select>
-        {state.errors.tipo && (
-          <p className="text-red-600 text-sm mt-1">{state.errors.tipo.join(', ')}</p>
-        )}
-      </div>
-
-      {state.message && (
-        <p className="text-red-600 text-sm mt-2">{state.message}</p>
-      )}
-
-      <button
-        type="submit"
-        className="w-full bg-green-600 text-white font-semibold py-2 px-4 rounded hover:bg-green-700 transition"
-      >
-        {initialValues ? 'Actualizar Cultivo' : 'Crear Cultivo'}
-      </button>
-    </form>
-  );
-};
-
-export default CreateCultivoForm;
+export default function CreateCultivoForm({ tipos, state, action, initialValues, edit }: Props) {
+  return <form action={action} className="space-y-5">
+    <div className="grid gap-2">
+      <label htmlFor="nombre" className="text-sm font-bold">Nombre del cultivo</label>
+      <input id="nombre" name="nombre" type="text" required defaultValue={initialValues?.nombre ?? ''} placeholder="Variedad"
+        aria-invalid={Boolean(state.errors.nombre)} aria-describedby={state.errors.nombre ? 'cultivo-nombre-error' : undefined} className={fieldClass} />
+      {state.errors.nombre && <p id="cultivo-nombre-error" className="text-sm text-danger-700">{state.errors.nombre.join(', ')}</p>}
+    </div>
+    <div className="grid gap-2">
+      <label htmlFor="tipo" className="text-sm font-bold">Tipo de cultivo</label>
+      <select id="tipo" name="tipo" required defaultValue={initialValues?.tipo_id?.toString() ?? ''}
+        aria-invalid={Boolean(state.errors.tipo)} aria-describedby={state.errors.tipo ? 'cultivo-tipo-error' : undefined} className={fieldClass}>
+        <option value="">Seleccione un tipo</option>
+        {tipos.map((tipo) => <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>)}
+      </select>
+      {state.errors.tipo && <p id="cultivo-tipo-error" className="text-sm text-danger-700">{state.errors.tipo.join(', ')}</p>}
+    </div>
+    {state.message && <p role="alert" className="rounded-lg border border-danger-100 bg-danger-100 p-3 text-sm text-danger-700">{state.message}</p>}
+    <div className="border-t border-outline-soft pt-5"><Submit edit={edit} /></div>
+  </form>;
+}

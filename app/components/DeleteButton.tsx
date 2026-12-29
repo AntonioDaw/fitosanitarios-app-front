@@ -48,6 +48,7 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
     <>
       <button
         type="button"
+        aria-label={`Eliminar ${tipo.toLowerCase()}`}
         onClick={() => setShowModal(true)}
         className={className ?? 'bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-5 rounded transition'}
       >

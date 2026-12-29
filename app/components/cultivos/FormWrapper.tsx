@@ -37,10 +37,12 @@ const CultivoFormWrapper: FC<CultivoFormWrapperProps> = ({
 
   return (
     <CreateCultivoForm
+      key={`${state.values?.nombre ?? ''}:${state.values?.tipo_id ?? ''}`}
       tipos={tipos}
       action={formAction}
       state={state}
-      initialValues={initialValues}
+      initialValues={state.values ?? initialValues}
+      edit={Boolean(initialValues)}
     />
   );
 };

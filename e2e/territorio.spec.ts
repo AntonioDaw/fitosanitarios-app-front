@@ -41,7 +41,7 @@ test('perito: plantación múltiple e individual, desplantado, estados y varieda
   const sector1 = page.getByRole('listitem').filter({ hasText: 'Sector 1' });
   await sector1.getByRole('button', { name: 'Desactivar' }).click();
   await confirmarEstado(page, 'sector', 'Desactivar', 'Ensayo E2E de sector');
-  await expect(sector1).toContainText('Sector inactivo');
+  await expect(sector1).toContainText('No disponible: sector inactivo');
   await sector1.getByRole('button', { name: 'Reactivar' }).click();
   await confirmarEstado(page, 'sector', 'Reactivar', '');
   await expect(sector1).toContainText('Disponible');
@@ -92,7 +92,7 @@ test('perito: plantación múltiple e individual, desplantado, estados y varieda
 
   await page.goto('/dashboard/sectores?estado=todos');
   await expect(page.getByRole('heading', { name: 'Sectores', level: 1 })).toBeVisible();
-  await page.getByLabel('Estado de sectores').selectOption('inactivos');
+  await page.getByRole('region', { name: 'Filtros de sectores' }).getByLabel('Estado de sectores').first().selectOption('inactivos');
   await expect(page).toHaveURL(/estado=inactivos/);
   await page.goto('/dashboard/aplicaciones?estado=pendiente');
   await page.getByRole('link', { name: /^Ver #/ }).first().click();

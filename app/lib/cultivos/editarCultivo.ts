@@ -15,15 +15,16 @@ export const updateCultivo = async (
   id: number,
   formData: FormData
 ): Promise<CreateFormState> => {
-  if (!validId(id)) return { errors: {}, message: 'Identificador de cultivo inválido.' };
+  const values = { nombre: String(formData.get('nombre') ?? ''), tipo_id: String(formData.get('tipo') ?? '') };
+  if (!validId(id)) return { errors: {}, message: 'Identificador de cultivo inválido.', values };
   if ((await auth())?.user.role !== 'admin') {
-    return { errors: {}, message: 'Esta operación requiere permisos de administrador.' };
+    return { errors: {}, message: 'Esta operación requiere permisos de administrador.', values };
   }
   let idsValidos: number[];
   try {
     idsValidos = (await fetchTipos()).map((tipo) => tipo.id);
   } catch {
-    return { errors: {}, message: 'No se pudieron consultar los tipos de cultivo.' };
+    return { errors: {}, message: 'No se pudieron consultar los tipos de cultivo.', values };
   }
 
   // Definir el schema aquí, dentro de la función, para que idsValidos esté disponible
@@ -49,6 +50,7 @@ export const updateCultivo = async (
     return {
       errors: validatedFields.error.flatten().fieldErrors,
       message: 'Campos inválidos',
+      values,
     };
   }
 
@@ -64,12 +66,13 @@ export const updateCultivo = async (
     });
     if (!response.ok) {
       const failure = await formFailure(response);
-      return { errors: { nombre: failure.errors.nombre, tipo: failure.errors.tipo_id }, message: failure.message };
+      return { errors: { nombre: failure.errors.nombre, tipo: failure.errors.tipo_id }, message: failure.message, values };
     }
   } catch {
     return {
       errors: {},
       message: 'No se pudo confirmar la edición de cultivo. Comprueba la conexión.',
+      values,
     };
   }
 
