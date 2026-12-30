@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { caducidadSchema, minimoSchema, productoAlta, recepcionSchema } from '../app/lib/inventario/v2-schemas.ts';
+import { caducidadSchema, minimoSchema, productoAlta, productoDatos, recepcionSchema } from '../app/lib/inventario/v2-schemas.ts';
+import { productoSchema } from '../app/lib/productos/productoSchema.ts';
 import { conservarRecepcion, recuperarRecepcion } from '../app/lib/inventario/recepcion-borrador.ts';
 
 const producto = { nombre: 'Producto de prueba', sustancia_activa: 'Agua', precio: '123,40', uso: '' };
@@ -14,6 +15,17 @@ test('exige unidad y respeta la presentación y los céntimos en el catálogo', 
   assert.equal(productoAlta.parse({ ...producto, presentacion: 'polvo', unidad_base: 'kg' }).unidad_base, 'kg');
   assert.equal(productoAlta.safeParse({ ...producto, presentacion: 'polvo', unidad_base: 'l' }).success, false);
   assert.equal(productoAlta.safeParse({ ...producto, presentacion: '' }).success, false);
+});
+
+test('el uso admite 255 caracteres Unicode sin recortar el texto en altas y ediciones', () => {
+  const datos = { ...producto, presentacion: 'grano', unidad_base: 'kg', precio: '12.30', uso: '🌱'.repeat(255) };
+  for (const esquema of [productoAlta, productoDatos, productoSchema]) {
+    assert.equal(esquema.parse(datos).uso, datos.uso);
+    const exceso = esquema.safeParse({ ...datos, uso: datos.uso + 'ñ' });
+    assert.equal(exceso.success, false);
+    assert.deepEqual(exceso.error.flatten().fieldErrors.uso, ['El uso admite hasta 255 caracteres.']);
+  }
+  assert.equal(productoDatos.parse({ ...datos, uso: '' }).uso, null);
 });
 
 test('convierte las milésimas exactamente y mantiene los importes como texto', () => {

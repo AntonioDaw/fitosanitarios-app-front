@@ -15,7 +15,7 @@ export default function EliminarProducto({ id, nombre }: { id: number; nombre: s
   const disparador = useRef<HTMLButtonElement>(null);
   const cancelar = useRef<HTMLButtonElement>(null);
   const [pendiente, setPendiente] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ mensaje: string; actualizar: boolean } | null>(null);
 
   useEffect(() => {
     if (error) cancelar.current?.focus();
@@ -32,9 +32,12 @@ export default function EliminarProducto({ id, nombre }: { id: number; nombre: s
         router.refresh();
         return;
       }
-      setError(!resultado.status || resultado.status >= 500 ? incierto : resultado.message);
+      setError({
+        mensaje: !resultado.status || resultado.status >= 500 ? incierto : resultado.message,
+        actualizar: resultado.status !== 409,
+      });
     } catch {
-      setError(incierto);
+      setError({ mensaje: incierto, actualizar: true });
     }
     setPendiente(false);
   }
@@ -49,15 +52,15 @@ export default function EliminarProducto({ id, nombre }: { id: number; nombre: s
         if (event.currentTarget.returnValue === 'eliminado') return;
         disparador.current?.focus();
         if (error) {
-          setError('');
-          router.refresh();
+          setError(null);
+          if (error.actualizar) router.refresh();
         }
       }}
       onCancel={(event) => { if (pendiente) event.preventDefault(); }}
       className="visual-system m-auto w-[min(90vw,28rem)] rounded-xl border border-outline-soft bg-white p-6 text-ink shadow-xl backdrop:bg-black/50">
       <h2 id={titulo} className="visual-heading text-xl">Confirmar cambio</h2>
       <p id={descripcion} className="mt-3 break-words">¿Eliminar el producto «{nombre}»?</p>
-      {error && <p role="alert" className="mt-3 break-words text-danger-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 break-words text-danger-700">{error.mensaje}</p>}
       <div className="mt-6 flex flex-wrap justify-end gap-3">
         <button ref={cancelar} type="button" disabled={pendiente} onClick={() => dialogo.current?.close()}
           className="visual-focus min-h-11 rounded-lg border border-outline-soft px-4 font-bold text-ink disabled:opacity-50">{error ? 'Cerrar' : 'Cancelar'}</button>

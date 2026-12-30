@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { usoProducto } from '../inventario/v2-schemas.ts'
 
 export const productoSchema = z.object({
   nombre: z.string()
@@ -18,11 +19,7 @@ export const productoSchema = z.object({
   })
 ),
 
-  uso: z.string({
-  error: 'El uso es obligatorio.'
-})
-  .min(1, 'El uso es obligatorio.')
-  .max(1000, 'El uso es demasiado largo (máx 1000).'),
+  uso: usoProducto.min(1, 'El uso es obligatorio.'),
 
   precio: z.preprocess(
     (val) => typeof val === 'string' ? parseFloat(val) : val,

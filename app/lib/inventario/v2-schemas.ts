@@ -33,11 +33,14 @@ export const unidadSchema = z.object({ unidad_base: unidadBase });
 export const minimoSchema = z.object({
   stock_minimo: z.union([z.literal(''), decimal(12, 6)]).transform((valor) => valor || null),
 });
+// MySQL y Laravel cuentan caracteres Unicode. String.length cuenta unidades UTF-16.
+export const usoProducto = z.string({ error: 'El uso debe ser texto.' }).trim()
+  .refine(valor => Array.from(valor).length <= 255, 'El uso admite hasta 255 caracteres.');
 export const productoDatos = z.object({
   nombre: z.string().trim().min(1, 'Introduce un nombre.').max(255).regex(/^[0-9a-zA-ZÀ-ÿ\s]+$/, 'Usa letras, números y espacios.'),
   sustancia_activa: z.string().trim().min(1, 'Introduce la sustancia activa.').max(255).regex(/^[a-zA-Z0-9À-ÿ\s,.-]+$/, 'Revisa los caracteres de la sustancia activa.'),
   presentacion: z.enum(['', 'polvo', 'grano', 'liquido']).transform((valor) => valor || null),
-  uso: textoOpcional(1000),
+  uso: usoProducto.transform(valor => valor || null),
   precio: decimal(8, 2),
 });
 export const productoAlta = productoDatos.extend(unidadSchema.shape).superRefine(({ presentacion, unidad_base }, ctx) => {

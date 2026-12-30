@@ -11,7 +11,8 @@ export function camposProducto(producto?: ProductoCatalogo): Campo[] {
       nombre: 'presentacion', titulo: 'Presentación', valor: producto?.presentacion ?? '',
       opciones: [['liquido', 'Líquido'], ['polvo', 'Polvo'], ['grano', 'Grano']],
     },
-    { nombre: 'uso', titulo: 'Uso', valor: producto?.uso ?? '', tipo: 'textarea', max: 1000 },
+    // maxLength recortaría al pegar antes de que el formulario pueda explicar el límite.
+    { nombre: 'uso', titulo: 'Uso', valor: producto?.uso ?? '', tipo: 'textarea' },
     { nombre: 'precio', titulo: 'Precio de catálogo (EUR)', tipo: 'decimal', valor: producto?.precio?.toString(), requerido: true },
   ];
 }

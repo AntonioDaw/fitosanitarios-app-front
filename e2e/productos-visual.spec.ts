@@ -1,19 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
 
-const evidence = '../docs/visual-evidence/7.3.5';
 const password = process.env.E2E_PASSWORD!;
 
-/** La API oculta la causa del 500. Solo el registro aislado distingue una FK de otro fallo. */
-function bajasRestringidas() {
-  const project = process.env.E2E_COMPOSE_PROJECT;
-  const file = process.env.E2E_COMPOSE_FILE;
-  if (!project?.startsWith('fitosanitarios-e2e-') || !file?.endsWith('compose.e2e.yaml')) throw new Error('Falta el entorno E2E aislado.');
-  const result = spawnSync('docker', ['compose', '-f', file, '-p', project, 'logs', '--no-color', 'backend'], { encoding: 'utf8' });
-  if (result.status !== 0) throw new Error('No se pudo consultar el registro E2E.');
-  return (result.stdout + result.stderr).split('\n').filter(line =>
-    line.includes('"method":"DELETE"') && line.includes('"route":"api/productos/{id}"') && line.includes('"driver_code":1451'),
-  ).length;
+function listadoVacio(page: Page) {
+  return page.getByRole('region', { name: 'Listado de productos' })
+    .getByRole('status').filter({ hasText: 'No hay productos para esta búsqueda.' });
 }
 
 async function entrar(page: Page, role: 'admin' | 'user' = 'admin') {
@@ -28,7 +19,7 @@ async function ancho(page: Page, width: number, name: string) {
   await page.setViewportSize({ width, height: 900 });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.screenshot({
-    path: `${evidence}/${name}-${width}.png`,
+    path: test.info().outputPath(`${name}-${width}.png`),
     fullPage: !(await page.getByRole('dialog').isVisible()),
     style: 'nextjs-portal { display: none !important; }',
   });
@@ -72,7 +63,7 @@ test('productos: lista, orden efectivo y paginación', async ({ page }) => {
   await expect(page.locator('tbody tr').first()).toContainText('9876.55 EUR');
   await expect(page.locator('tbody tr').nth(1)).toContainText('10.00 EUR');
   await page.goto('/dashboard/productos?search=No%20existe%20E2E');
-  await expect(page.getByText('No hay productos para esta búsqueda.')).toBeVisible();
+  await expect(listadoVacio(page)).toBeVisible();
 });
 
 test('productos: alta, clasificación, edición y nombre largo', async ({ page }) => {
@@ -190,7 +181,7 @@ for (const width of [1280, 390]) {
     } finally {
       espera.resolve();
     }
-    const vacio = page.getByText('No hay productos para esta búsqueda.');
+    const vacio = listadoVacio(page);
     await expect(vacio).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Productos', level: 1 })).toBeFocused();
     expect(envios).toBe(1);
@@ -209,10 +200,9 @@ test('productos: baja restringida conserva la misma ficha y anuncia el error', a
   const abrir = ficha.getByRole('button', { name: 'Eliminar producto' });
   await abrir.click();
   const dialogo = page.getByRole('dialog');
-  const anteriores = bajasRestringidas();
   await dialogo.getByRole('button', { name: 'Confirmar' }).click();
-  await expect(dialogo.getByRole('alert')).toContainText('No se pudo confirmar la eliminación');
-  await expect.poll(bajasRestringidas).toBe(anteriores + 1);
+  await expect(dialogo.getByRole('alert')).toHaveText('No se puede eliminar el producto porque está vinculado al inventario o a una receta.');
+  await expect(dialogo.getByRole('button', { name: 'Confirmar' })).toHaveCount(0);
   const cerrar = dialogo.getByRole('button', { name: 'Cerrar' });
   await expect(cerrar).toBeFocused();
   await ancho(page, 1280, 'productos-rechazo');
@@ -240,7 +230,7 @@ test('productos: respuesta perdida tras eliminar, sin reenvío', async ({ page }
   await expect(dialogo.getByRole('alert')).toContainText('Comprueba el listado');
   await expect(dialogo.getByRole('button', { name: 'Confirmar' })).toHaveCount(0);
   await dialogo.getByRole('button', { name: 'Cerrar' }).click();
-  await expect(page.getByText('No hay productos para esta búsqueda.')).toBeVisible();
+  await expect(listadoVacio(page)).toBeVisible();
   expect(envios).toBe(1);
 });
 
