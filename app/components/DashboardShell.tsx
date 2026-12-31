@@ -94,14 +94,14 @@ export default function DashboardShell({ user, avisos, children }: {
       <SideNav user={user} />
     </aside>
     <div className="min-w-0 lg:h-dvh lg:overflow-y-auto">
-      <header inert={menuOpen} className="visual-system sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto_auto] bg-brand-900 text-white lg:static lg:h-[88px] lg:grid-cols-[minmax(0,1fr)_auto] lg:border-b lg:border-outline-soft lg:bg-canvas lg:text-ink">
+      <header inert={menuOpen} className="visual-system sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto_auto] bg-brand-900 text-white lg:static lg:flex lg:min-h-[88px] lg:flex-wrap lg:items-center lg:justify-between lg:py-2 lg:border-b lg:border-outline-soft lg:bg-canvas lg:text-ink">
         <div className="col-start-1 row-start-1 flex h-16 min-w-0 items-center px-4 lg:hidden">
           <UserIdentity user={user} compact />
         </div>
         <h2 ref={titleRef} tabIndex={-1} className="visual-heading visual-focus col-span-3 row-start-2 flex min-h-14 items-center border-b border-outline-soft bg-canvas px-4 text-2xl text-ink lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:border-0 lg:bg-transparent lg:px-8">
           <span className="mr-3 hidden h-7 w-1.5 rounded-full bg-brand-900 lg:block" aria-hidden="true" />{pageTitle(pathname)}
         </h2>
-        {user.role === 'admin' && <div className="col-start-2 row-start-1 flex items-center pr-2 lg:pr-8"><CampanaAvisos inicial={avisos} /></div>}
+        {user.role === 'admin' && <div className="col-start-2 row-start-1 flex items-center pr-2 lg:ml-auto lg:pr-8"><CampanaAvisos inicial={avisos} /></div>}
         <button ref={menuButtonRef} type="button" aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="dashboard-mobile-menu"
           onClick={() => setMenuOpen(true)} className="visual-focus-dark col-start-3 row-start-1 mr-4 flex size-10 self-center items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 lg:hidden">
           <Menu size={23} aria-hidden="true" />

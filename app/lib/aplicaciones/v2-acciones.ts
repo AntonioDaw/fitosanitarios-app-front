@@ -4,14 +4,15 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { requestLaravelWithAuth } from '../laravel-auth';
-import { altaTratamiento, anular, aplicacion, aprobar, descripcion, editarReceta, huella, observacion, previsualizacionManual, vigenciaAplicacion } from './v2-esquemas';
-import type { AplicacionV2, Elegibilidad, Previsualizacion, PropuestaFIFO, PropuestaManual, ReferenciaReceta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
+import { altaTratamiento, anular, aplicacion, aprobar, coincideReceta, descripcion, editarReceta, huella, observacion, previsualizacionManual, recetaLeida, tratamientoLeido, vigenciaAplicacion } from './v2-esquemas';
+import type { AplicacionV2, Elegibilidad, Previsualizacion, PropuestaFIFO, PropuestaManual, Receta, Respuesta, RevisionConsumo, TratamientoV2 } from './v2-tipos';
 import type { Pagina, ProductoCatalogo } from '../inventario/v2-types';
 import { anulacionV2, aplicacionCriticaV2, aprobacionV2, leerDatosV2, leerErrorV2, previsualizacionVariedadesV2, propuestaManualV2, propuestaV2 } from '../v2-response-contracts';
 import { cargarLotesRevision } from './revision-lotes';
 
 const base = '/api/v2';
 const mensajes: Record<string, string> = {
+  VERSION_RECETA_CAMBIADA: 'Otra sesión ha publicado una receta. Compara la versión vigente con tu borrador.',
   RECETA_AMBIGUA: 'Indica la hora de realización o elige una de las recetas válidas.',
   PREVISUALIZACION_DESACTUALIZADA: 'La receta, la selección o el territorio cambiaron. Revisa otra previsualización.',
   STOCK_INSUFICIENTE: 'Las existencias utilizables no cubren la selección. Actualiza la propuesta y revisa las cantidades.',
@@ -81,8 +82,7 @@ export async function buscarProductosReceta(search: string, page: number) {
   const params = new URLSearchParams({ search: search.slice(0, 255), page: String(page) });
   const result = await ejecutar<Pagina<ProductoCatalogo>>(`/api/productos?${params}`, undefined, true, true);
   return { ...result, datos: result.datos && { ...result.datos, data: result.datos.data
-    .filter((item) => item.estado && item.unidad_base)
-    .map(({ id, nombre, unidad_base }) => ({ id, nombre, unidad_base })) } };
+    .flatMap(({ id, nombre, unidad_base, estado }) => estado && unidad_base ? [{ id, nombre, unidad_base }] : []) } };
 }
 
 export async function buscarCultivosReceta(tipo: number) {
@@ -112,23 +112,39 @@ export async function registrarAplicacionV2(input: unknown, firma: string): Prom
   return enviar<AplicacionV2>(`${base}/aplicaciones`, 'POST', { ...r.datos, huella_previsualizacion: firma }, false, 'aplicaciones', aplicacionCriticaV2 as unknown as z.ZodType<AplicacionV2>);
 }
 
+const idTratamiento = z.number().int().positive().safe();
+const identificadorInvalido = { ok: false, mensaje: 'Identificador de tratamiento inválido.' };
+
 export async function crearTratamientoV2(input: unknown): Promise<Respuesta<TratamientoV2>> {
   const r = validar(altaTratamiento, input);
-  return r.fallo ?? enviar<TratamientoV2>(`${base}/tratamientos`, 'POST', r.datos, true, 'tratamientos');
+  if (r.fallo) return r.fallo;
+  return enviar(`${base}/tratamientos`, 'POST', r.datos, true, 'tratamientos', tratamientoLeido.refine((t) =>
+    t.estado === 1 && t.receta.numero === 1 && t.tipo_id === r.datos.tipo_id && t.descripcion === r.datos.descripcion &&
+    t.cultivos.length === r.datos.cultivos.length && t.cultivos.every((c) => r.datos.cultivos.includes(c.id)) &&
+    t.receta.motivo === r.datos.motivo && coincideReceta(r.datos, t.receta)));
 }
-export async function publicarRecetaV2(id: number, input: unknown): Promise<Respuesta<ReferenciaReceta>> {
+export async function publicarRecetaV2(id: number, input: unknown): Promise<Respuesta<Receta>> {
+  if (!idTratamiento.safeParse(id).success) return identificadorInvalido;
   const r = validar(editarReceta, input);
-  return r.fallo ?? enviar<ReferenciaReceta>(`${base}/tratamientos/${id}/receta`, 'PUT', r.datos, true, 'tratamientos');
+  if (r.fallo) return r.fallo;
+  return enviar(`${base}/tratamientos/${id}/receta`, 'PUT', r.datos, true, 'tratamientos', recetaLeida.refine((v) =>
+    coincideReceta(r.datos, v) && (v.id === r.datos.version_esperada || v.motivo === r.datos.motivo)));
 }
 export async function leerTratamientoParaEditar(id: number): Promise<Respuesta<TratamientoV2>> {
-  return ejecutar<TratamientoV2>(`${base}/tratamientos/${id}`, undefined, true);
+  if (!idTratamiento.safeParse(id).success) return identificadorInvalido;
+  return ejecutar(`${base}/tratamientos/${id}`, undefined, true, false, tratamientoLeido.refine((t) => t.id === id));
 }
-export async function editarDescripcionV2(id: number, form: FormData) {
+export async function editarDescripcionV2(id: number, form: FormData): Promise<Respuesta<TratamientoV2>> {
+  if (!idTratamiento.safeParse(id).success) return identificadorInvalido;
   const r = validar(z.object({ descripcion }), Object.fromEntries(form));
-  return r.fallo ?? enviar(`${base}/tratamientos/${id}`, 'PATCH', r.datos, true, 'tratamientos');
+  if (r.fallo) return r.fallo;
+  return enviar(`${base}/tratamientos/${id}`, 'PATCH', r.datos, true, 'tratamientos',
+    tratamientoLeido.refine((t) => t.id === id && t.descripcion === r.datos.descripcion));
 }
-export async function finalizarTratamientoV2(id: number) {
-  return enviar(`${base}/tratamientos/${id}/finalizar`, 'POST', {}, true, 'tratamientos');
+export async function finalizarTratamientoV2(id: number): Promise<Respuesta<TratamientoV2>> {
+  if (!idTratamiento.safeParse(id).success) return identificadorInvalido;
+  return enviar(`${base}/tratamientos/${id}/finalizar`, 'POST', {}, true, 'tratamientos',
+    tratamientoLeido.refine((t) => t.id === id && t.estado === 2 && !!t.finalizado_en));
 }
 export async function rechazarAplicacionV2(id: number, form: FormData) {
   const r = validar(z.object({ motivo: observacion }), Object.fromEntries(form));
