@@ -66,6 +66,9 @@ export const updateCultivo = async (
     });
     if (!response.ok) {
       const failure = await formFailure(response);
+      if (response.status === 409) {
+        return { errors: { tipo: [failure.message] }, message: 'No se ha guardado ningún cambio.', values };
+      }
       return { errors: { nombre: failure.errors.nombre, tipo: failure.errors.tipo_id }, message: failure.message, values };
     }
   } catch {
@@ -77,5 +80,6 @@ export const updateCultivo = async (
   }
 
   revalidatePath('/dashboard/cultivos');
+  revalidatePath('/dashboard/tratamientos', 'layout');
   redirect('/dashboard/cultivos');
 };

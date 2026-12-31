@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 
 export type TipoCultivoField = { id: number; nombre: string; icono_url?: string };
@@ -27,6 +28,11 @@ function Submit({ edit }: { edit: boolean }) {
 }
 
 export default function CreateCultivoForm({ tipos, state, action, initialValues, edit }: Props) {
+  const tipo = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (state.errors.tipo && !state.errors.nombre) tipo.current?.focus();
+  }, [state]);
+
   return <form action={action} className="space-y-5">
     <div className="grid gap-2">
       <label htmlFor="nombre" className="text-sm font-bold">Nombre del cultivo</label>
@@ -36,7 +42,7 @@ export default function CreateCultivoForm({ tipos, state, action, initialValues,
     </div>
     <div className="grid gap-2">
       <label htmlFor="tipo" className="text-sm font-bold">Tipo de cultivo</label>
-      <select id="tipo" name="tipo" required defaultValue={initialValues?.tipo_id?.toString() ?? ''}
+      <select ref={tipo} id="tipo" name="tipo" required defaultValue={initialValues?.tipo_id?.toString() ?? ''}
         aria-invalid={Boolean(state.errors.tipo)} aria-describedby={state.errors.tipo ? 'cultivo-tipo-error' : undefined} className={fieldClass}>
         <option value="">Seleccione un tipo</option>
         {tipos.map((tipo) => <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>)}

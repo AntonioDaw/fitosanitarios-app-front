@@ -1,6 +1,6 @@
 
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FaTrash } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { deleteCultivo, deleteProducto, deleteUsuario } from '../lib/api';
@@ -16,6 +16,14 @@ type DeleteButtonProps = {
 export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteButtonProps) {
   const [showModal, setShowModal] = useState(false);
   const [pending, setPending] = useState(false);
+  const [conflicto, setConflicto] = useState<string>();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const disparador = useRef<HTMLButtonElement>(null);
+  const titulo = useId();
+
+  useEffect(() => {
+    if (conflicto) dialogo.current?.showModal();
+  }, [conflicto]);
 
   const handleSubmit = async () => {
     if (pending) return;
@@ -27,6 +35,10 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
     try {
       const result = await actions[tipo](id);
       if (!result.ok) {
+        if (tipo === 'Cultivo' && result.status === 409) {
+          setConflicto(result.message);
+          return;
+        }
         toast.error(result.message);
         return;
       }
@@ -47,6 +59,7 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
   return (
     <>
       <button
+        ref={disparador}
         type="button"
         aria-label={`Eliminar ${tipo.toLowerCase()}`}
         onClick={() => setShowModal(true)}
@@ -63,6 +76,17 @@ export default function DeleteButton({ id, onDeleted, className, tipo }: DeleteB
         onCancel={closeModal}
         pending={pending}
       />
+      {conflicto && <dialog ref={dialogo} aria-labelledby={titulo}
+        className="visual-system m-auto w-[min(90vw,28rem)] space-y-4 rounded-xl border border-outline-soft bg-white p-5 shadow-xl backdrop:bg-black/50"
+        onClose={() => {
+          setConflicto(undefined);
+          disparador.current?.focus();
+        }}>
+        <h2 id={titulo} className="visual-heading text-xl">Variedad conservada</h2>
+        <p role="alert" className="text-danger-700">{conflicto}</p>
+        <button type="button" className="visual-focus min-h-11 rounded-lg bg-brand-900 px-4 font-bold text-white"
+          onClick={() => dialogo.current?.close()}>Cerrar</button>
+      </dialog>}
     </>
   );
 }
